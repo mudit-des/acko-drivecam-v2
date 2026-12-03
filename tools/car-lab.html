@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Car lab: look at a car model on its own, from fixed views, in a few diagnostic modes.
+     /v4/tools/car-lab.html?file=../../Premium_SUV.glb&view=front34&mode=studio
+     view: front34 | side | rear34 | front | rear | top | wheel | face | tail | low    (or drag to orbit)
+     mode: studio (as authored) | clay (one grey material: shows the surfaces) | wire | normals -->
+<html><head><meta charset="utf-8"><title>Car lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101114; color: #d8d9dd; font: 12.5px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 14px; top: 12px; max-width: 46ch; pointer-events: none; text-shadow: 0 1px 6px #000; }
+  #hud b { color: #fff; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head><body><canvas id="c"></canvas><div id="hud"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const P = new URLSearchParams(location.search);
+const file = P.get('file') || '../../Premium_SUV.glb', mode = P.get('mode') || 'studio';
+const hud = document.getElementById('hud');
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(mode === 'studio' ? 0x0b0b0d : 0x2a2b30);
+/* a car studio: a dark room with long soft lights overhead and along the walls — reflections that show every curve (and every flaw) */
+function carStudio() {
+  const sc = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(40, 16, 40), new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.BackSide })); room.position.y = 7.5; sc.add(room);
+  const panel = (w, h, x, y, z, rx, ry, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
+  panel(3.2, 15, 0, 7, 0, Math.PI / 2, 0, 9);            // the main overhead light, along the car
+  panel(1.1, 15, -4.2, 6.4, 0, Math.PI / 2, 0, 5); panel(1.1, 15, 4.2, 6.4, 0, Math.PI / 2, 0, 5);
+  panel(16, 2.6, 0, 2.6, -11, 0, 0, 2.2); panel(16, 2.6, 0, 2.6, 11, 0, Math.PI, 2.2);       // long low lights fore and aft
+  panel(14, 2.2, -12, 2.4, 0, 0, Math.PI / 2, 2.6); panel(14, 2.2, 12, 2.4, 0, 0, -Math.PI / 2, 2.6);   // and down each side
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x0c0c0e })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; sc.add(fl);
+  return sc;
+}
+const pm = new THREE.PMREMGenerator(renderer); const ENV = P.get('env') || 'car';
+scene.environment = pm.fromScene(ENV === 'room' ? new RoomEnvironment() : carStudio(), ENV === 'room' ? 0.03 : 0.012).texture; scene.environmentIntensity = ENV === 'room' ? 0.9 : 1.0;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.radius = 6;
+Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); scene.add(key);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: mode === 'studio' ? 0x0d0d0f : 0x33343a, roughness: 0.55, metalness: 0, envMapIntensity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+let size = new THREE.Vector3(5, 1.9, 2), centre = new THREE.Vector3(0, 0.9, 0), fwd = 1;
+/* named views: azimuth from the nose (deg), elevation (deg), distance in car lengths, [look-at offset along length, height, width] */
+const VIEWS = {
+  front34: [35, 14, 1.55, [0, -0.05, 0]], side: [90, 6, 1.5, [0, -0.05, 0]], rear34: [145, 14, 1.55, [0, -0.05, 0]], front: [0, 8, 1.35, [0, 0, 0]], rear: [180, 8, 1.35, [0, 0, 0]],
+  top: [90, 86, 1.7, [0, 0, 0]], low: [28, 3, 1.25, [0.1, -0.2, 0]], wheel: [72, 6, 0.42, [0.29, -0.27, 0.2]], face: [22, 8, 0.6, [0.42, -0.08, 0.1]], tail: [158, 10, 0.6, [-0.42, 0, 0.1]], door: [88, 8, 0.7, [0, 0.05, 0.2]],
+};
+window.view = (name) => {
+  const v = typeof name === 'string' ? VIEWS[name] || VIEWS.front34 : name; const [az, el, d, off] = v; const L = Math.max(size.x, size.z);
+  const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, long = size.x >= size.z;       // which axis the car lies along
+  const target = centre.clone(); target.y += off[1] * size.y;
+  if (long) { target.x += fwd * off[0] * size.x; target.z += off[2] * size.z; } else { target.z += fwd * off[0] * size.z; target.x += off[2] * size.x; }
+  const dir = long ? new THREE.Vector3(fwd * Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)) : new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), fwd * Math.cos(a) * Math.cos(e));
+  camera.position.copy(target).addScaledVector(dir, d * L * 1.05); controls.target.copy(target); controls.update(); return name;
+};
+
+window.ready = new GLTFLoader().loadAsync(file).then((gltf) => {
+  const car = gltf.scene; scene.add(car);
+  const box = new THREE.Box3().setFromObject(car); box.getSize(size); box.getCenter(centre);
+  car.position.y -= box.min.y; centre.y -= box.min.y;
+  let tris = 0, meshes = 0; const mats = new Set();
+  const clay = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.55, metalness: 0 }), wire = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, wireframe: true, transparent: true, opacity: 0.35 }), nrm = new THREE.MeshNormalMaterial();
+  car.traverse((o) => { if (!o.isMesh) return; meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => mats.add(m)); o.castShadow = o.receiveShadow = true;
+    if (mode === 'clay') o.material = clay; else if (mode === 'wire') o.material = wire; else if (mode === 'normals') o.material = nrm; });
+  // where is the nose? the side with the headlamps / bonnet, if the model names them; otherwise +axis
+  const nose = car.getObjectByName('Single_sculpted_clamshell_bonnet') || car.getObjectByName('Single sculpted clamshell bonnet') || car.getObjectByName('nose');
+  if (nose) { const nb = new THREE.Box3().setFromObject(nose).getCenter(new THREE.Vector3()); fwd = (size.x >= size.z ? nb.x - centre.x : nb.z - centre.z) >= 0 ? 1 : -1; }
+  else if (P.get('fwd')) fwd = +P.get('fwd');
+  window.info = { file, meshes, tris: Math.round(tris), materials: mats.size, size: size.toArray().map((v) => +v.toFixed(3)), fwd };
+  hud.innerHTML = `<b>${file.split('/').pop()}</b> · ${mode}<br>${meshes} meshes · ${Math.round(tris).toLocaleString()} triangles · ${mats.size} materials<br>${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m`;
+  if (P.get('hud') === '0') hud.style.display = 'none';
+  window.view(P.get('view') || 'front34');
+  return window.info;
+});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script></body></html>
