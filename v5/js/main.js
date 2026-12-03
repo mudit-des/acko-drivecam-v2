@@ -56,6 +56,9 @@ const el = {
   hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
 };
 
+// the ambassadors fade in when they come into view (set up first, so a later error can never leave them hidden)
+if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.duo.classList.add('in'); io.disconnect(); } }, { threshold: 0.15 }).observe(el.duo);
+
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
@@ -136,7 +139,6 @@ const rio = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.15, rootMargin: '0px 0px -12% 0px' });
 $$('.reveal').forEach((n) => rio.observe(n));
-if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.duo.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 }).observe(el.duo);
 
 /* ═══════════════════════════ eased horizontal scrolling ═══════════════════════════ */
 function scrollToX(track, left, duration = 1000, curve = ease.gallery) {
