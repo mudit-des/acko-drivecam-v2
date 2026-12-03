@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>lowpoly-lab</title>
+<style>html,body{margin:0;background:#2a2b2f;color:#ccc;font:12px ui-monospace,monospace}#row{display:flex;flex-wrap:wrap;gap:10px;padding:10px}figure{margin:0;text-align:center}canvas{background:#2f3035;border-radius:8px;display:block;zoom:1}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="row"></div><pre id="out"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+/* Free Low Poly Vehicles Pack by Rgsdev (CC0), rendered top-down. ?list=Hatchback,SUV&flip=Bus&save=1 */
+const Q = new URLSearchParams(location.search.replace('flip=all','flip=all')), list = (Q.get('list') || 'SUV,Sedan,Taxi,Bus,Pickup').split(','), flips = new Set((Q.get('flip') || '').split(',')), save = Q.get('save') === '1';
+const PAINT = {};
+const PX = 90, FWm = 3.6, FHm = 14;            // 90 px per metre; the frame is 3.6 m x 14 m at most, cropped per vehicle
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const row = document.getElementById('row'), out = document.getElementById('out');
+for (const name of list) {
+  const obj = (await new GLTFLoader().loadAsync(`../assets/model/mint/${name}.glb`)).scene;
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.35; scene.add(obj);
+  obj.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) { if (PAINT[name] && /^body (?!white|black)/.test(m.name)) m.color.set(PAINT[name]); if (m.metalness !== undefined) { m.metalness = Math.min(m.metalness, 0.3); m.roughness = Math.max(m.roughness ?? 0.6, 0.45); } } } });
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  // FBX units are often cm: normalise so the long side is real-world-ish (cars ~4.2 m, bus 11 m)
+  const long = Math.max(size.x, size.z), target = { SUV: 4.5, Sedan: 4.6, Bus: 11, Taxi: 4.6, Pickup: 5.2 }[name] || 4.5, k = target / long;
+  obj.scale.setScalar(k); obj.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+  const alongX = size.x > size.z, W = Math.ceil(Math.min(size[alongX ? 'z' : 'x'] * k + 1.2, FWm) * PX), H = Math.ceil((target + 1.2) * PX);
+  renderer.setSize(W, H);
+  const key = new THREE.DirectionalLight('#fff4e6', 1.5); key.position.set(-4, 9, 2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); key.shadow.bias = -0.0004; key.shadow.radius = 4; scene.add(key);
+  const fill = new THREE.DirectionalLight('#cfe0ff', 0.8); fill.position.set(5, 6, -3); scene.add(fill); scene.add(new THREE.HemisphereLight('#ffffff', '#445', 0.5));
+  const cam = new THREE.OrthographicCamera(-W / PX / 2, W / PX / 2, H / PX / 2, -H / PX / 2, 0.1, 40);
+  cam.position.set(0, 20, 0); cam.lookAt(0, 0, 0);
+  // long axis up the screen; nose is up unless the model is flipped
+  const up = alongX ? new THREE.Vector3(flips.has(name) || flips.has('all') ? -1 : 1, 0, 0) : new THREE.Vector3(0, 0, flips.has(name) || flips.has('all') ? 1 : -1); cam.up.copy(up); cam.lookAt(0, 0, 0);
+  renderer.render(scene, cam);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  const sil = document.createElement('canvas'); sil.width = W; sil.height = H; const sx = sil.getContext('2d'); sx.drawImage(cv, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#000'; sx.fillRect(0, 0, W, H);
+  const sh = document.createElement('canvas'); sh.width = W * 2; sh.height = H; const hx = sh.getContext('2d');
+  const layer = (n, reach, blur, a) => { hx.save(); hx.filter = `blur(${blur}px)`; hx.globalAlpha = a / Math.sqrt(n); for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0; hx.drawImage(sil, W / 2 - reach * t, 2 + reach * 0.25 * t); } hx.restore(); };
+  layer(22, W * 0.55, 8, 0.55); layer(12, W * 0.22, 3.5, 0.5); layer(1.01, 0, 1.6, 0.5);
+  const fig = document.createElement('figure'); fig.appendChild(cv); const cap = document.createElement('figcaption'); cap.textContent = `${name} ${[...new Set([...obj.children].flatMap((c) => c.isMesh ? [].concat(c.material).map((m) => m.name + ':' + m.color?.getHexString()) : []))].join(' ')}  ${size.x.toFixed(1)}x${size.z.toFixed(1)}`; fig.appendChild(cap); row.appendChild(fig);
+  if (save) { const r = await fetch(`http://127.0.0.1:5392/mt-${name}.png`, { method: 'POST', body: await new Promise((res) => cv.toBlob(res, 'image/png')) }); await fetch(`http://127.0.0.1:5392/mt-${name}-shadow.png`, { method: 'POST', body: await new Promise((res) => sh.toBlob(res, 'image/png')) }); out.textContent += ` ${name}:${r.status}`; }
+}
+out.textContent += ' ready';
+</script></body></html>

@@ -12,7 +12,7 @@ import { makePhotoSprites, makeTrafficSprites, drawCar } from './topcar.js';
 
 const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const LANE = 3.6, ROAD = 10.8, CRUISE = 9, DASH = 3, PERIOD = 12, GANTRY = 84;
-const APEX = { x: 0, y: 0.2 }, CONE_R = 17, CAR_HALF = 2.35;
+const APEX = { x: 0, y: 0.2 }, CONE_R = 17, CAR_HALF = 2.3;
 const VIOLET = '111,71,234', VIOLET_HI = '167,139,255';
 const SHIELD = new Path2D('M60 5c15 9 31 13 47 14v43c0 33-21 56-47 70C34 118 13 95 13 62V19c16-1 32-5 47-14z');
 const MARK = [   // the ACKO logomark, back to front: [path, colour]
@@ -89,7 +89,7 @@ export async function initHighlights({ progress, beats }) {
     const key = `${V.s.toFixed(1)}|${dpr}`;
     if (key !== spriteKey && !building) {
       building = true;
-      Promise.all([makePhotoSprites({ paint: 'pearl', cam: true, s: V.s }), ...['Taxi', 'Sedan', 'Bus', 'Truck', 'Van', 'Pickup'].map((name) => makeTrafficSprites({ name, s: V.s }))])
+      Promise.all([makeTrafficSprites({ name: 'Sedan', s: V.s, cam: true }), ...['Taxi', 'SUV', 'Bus', 'Pickup', 'Taxi', 'SUV'].map((name) => makeTrafficSprites({ name, s: V.s }))])
         .then(([ego, a, m, ...amb]) => { sprites = { ego, a, m, amb }; spriteKey = key; })
         .catch((e) => console.warn('[DriveCam] car art failed', e)).finally(() => { building = false; });
     }

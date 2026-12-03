@@ -216,10 +216,10 @@ const PHOTO = { pxm: 560 / 3.1, z: 4.9 / 4.36 };
 const imgCache = {};
 const load = (src) => (imgCache[src] ||= new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = new URL(src, import.meta.url).href; }));
 /** the free low-poly traffic (Rgsdev, CC0): assets/cars/lp-NAME.png, 90 px per metre, shadow 2x as wide */
-export async function makeTrafficSprites({ name, s }) {
-  const [body, shadow] = await Promise.all([load(`../assets/cars/lp-${name}.png`), load(`../assets/cars/lp-${name}-shadow.png`)]);
+export async function makeTrafficSprites({ name, s, prefix = 'mt', cam = false }) {
+  const [body, shadow] = await Promise.all([load(`../assets/cars/${prefix}-${name}.png`), load(`../assets/cars/${prefix}-${name}-shadow.png`)]);
   const dark = document.createElement('canvas'); dark.width = body.width; dark.height = body.height; const x = dark.getContext('2d'); x.drawImage(body, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(4,5,9,.66)'; x.fillRect(0, 0, dark.width, dark.height);
-  return { photo: true, pxm: 90, z: 1, body, dark, shadow, s, cam: false, lamps: { head: [], tail: [] }, len: body.height / 90 };
+  return { photo: true, pxm: 90, z: 1, body, dark, shadow, s, cam, lamps: cam ? { head: [[-58, -222], [58, -222]], tail: [[-52, 222], [52, 222]] } : { head: [], tail: [] }, len: body.height / 90 };
 }
 export async function makePhotoSprites({ paint = 'pearl', cam = false, s }) {
   const [body, shadow] = await Promise.all([load(`../assets/cars/${paint}.png`), load('../assets/cars/shadow.png')]);
