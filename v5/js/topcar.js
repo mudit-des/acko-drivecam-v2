@@ -238,7 +238,9 @@ export function drawCar(ctx, sp, st) {
     ctx.rotate(heading);
     ctx.drawImage(sp.body, -w / 2, -h / 2, w, h);
     if (lit < 0.999) { ctx.globalAlpha = alpha * (1 - lit); ctx.drawImage(sp.dark, -w / 2, -h / 2, w, h); ctx.globalAlpha = alpha; }
-    if (sp.cam) { const cy = -0.9 * sp.s, g = ctx.createRadialGradient(0, cy, 0, 0, cy, 0.34 * sp.s); g.addColorStop(0, 'rgba(143,107,255,.55)'); g.addColorStop(1, 'rgba(143,107,255,0)'); ctx.fillStyle = g; ctx.fillRect(-0.4 * sp.s, cy - 0.4 * sp.s, 0.8 * sp.s, 0.8 * sp.s); ctx.fillStyle = '#0a0a0e'; ctx.beginPath(); ctx.roundRect(-0.2 * sp.s, cy - 0.07 * sp.s, 0.4 * sp.s, 0.14 * sp.s, 0.05 * sp.s); ctx.fill(); ctx.fillStyle = '#b79cff'; ctx.beginPath(); ctx.arc(0, cy, 0.035 * sp.s, 0, Math.PI * 2); ctx.fill(); }
+    if (sp.cam) {                                   // no camera hardware drawn: just a faint glow where it sits
+      const u = sp.s, cy = -0.9 * u, g = ctx.createRadialGradient(0, cy, 0, 0, cy, 0.3 * u); g.addColorStop(0, 'rgba(143,107,255,.22)'); g.addColorStop(1, 'rgba(143,107,255,0)'); ctx.fillStyle = g; ctx.fillRect(-0.4 * u, cy - 0.4 * u, 0.8 * u, 0.8 * u);
+    }
     if (st.lamps !== false) {
       ctx.globalCompositeOperation = 'lighter';
       const glow = (px, py, r, rgbs, a) => { const g = ctx.createRadialGradient(px * u, py * u, 0, px * u, py * u, r * u); g.addColorStop(0, `rgba(${rgbs},${a})`); g.addColorStop(1, `rgba(${rgbs},0)`); ctx.fillStyle = g; ctx.fillRect((px - r) * u, (py - r) * u, 2 * r * u, 2 * r * u); };
