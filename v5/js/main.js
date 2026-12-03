@@ -59,7 +59,7 @@ const el = {
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
-  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), story: box(el.story) };
+  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), story: box(el.story), duo: el.duo ? box(el.duo) : null };
   S.last = -1;
 }
 const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
@@ -91,6 +91,12 @@ function render(y) {
   const f = el.filmFrame.style;
   f.setProperty('--fs', lerp(1.14, 1, ease.inOutCubic(map(fp, 0.0, STORY_BOUNDS[0]))).toFixed(4));
   f.setProperty('--ui', ease.apple(map(fp, STORY_BOUNDS[0] - 0.035, STORY_BOUNDS[0] + 0.015)).toFixed(3));
+
+  // ambassadors: the pair drifts up a little slower than the page
+  if (L.duo) {
+    const dp = clamp((y + L.vh - L.duo.top) / (L.vh + L.duo.h));
+    el.duo.style.setProperty('--drift', `${((0.5 - dp) * 46).toFixed(1)}px`);
+  }
 }
 
 let prevT = performance.now();
@@ -130,6 +136,7 @@ const rio = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.15, rootMargin: '0px 0px -12% 0px' });
 $$('.reveal').forEach((n) => rio.observe(n));
+if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.duo.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 }).observe(el.duo);
 
 /* ═══════════════════════════ eased horizontal scrolling ═══════════════════════════ */
 function scrollToX(track, left, duration = 1000, curve = ease.gallery) {
@@ -263,7 +270,8 @@ $$('.toggle').forEach((t) => {
 
 /* ═══════════════════════════ benefits scroller ═══════════════════════════ */
 (() => {
-  const root = $('[data-scroller]'), track = $('.scroller-track', root), prev = $('.prev', root), next = $('.next', root), cards = $$('.b-card', track);
+  const root = $('[data-scroller]'); if (!root) return;
+  const track = $('.scroller-track', root), prev = $('.prev', root), next = $('.next', root), cards = $$('.b-card', track);
   const pl = () => parseFloat(getComputedStyle(track).paddingLeft);
   const idx = () => { let best = 0, bd = Infinity; cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - pl() - track.scrollLeft); if (d < bd) { bd = d; best = i; } }); return best; };
   const max = () => track.scrollWidth - track.clientWidth;

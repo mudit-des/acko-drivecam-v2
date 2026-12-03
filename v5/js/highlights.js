@@ -31,7 +31,7 @@ const gained = (t) => { let a = 0; const n = 24; for (let i = 0; i < n; i++) a +
 
 /** every moving part of the scene for one beat at progress t (0..1). Values meet at the beat boundaries. */
 function stateAt(id, t) {
-  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, markA: 1, split: 0, film: 0 };
+  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, markA: 1, split: 0, film: 0, zoom: 0 };
   if (id === 'video') { s.vf = 0.35 + 0.65 * map(t, 0, 0.3); s.cone = map(t, 0, 0.2); s.view = 0; s.split = 1 - io3(map(t, 0.1, 0.9)); }
   else if (id === 'fov') { s.h = lerp(14, 78, io3(map(t, 0.2, 0.8))); s.arc = map(t, 0.3, 0.5) * (1 - map(t, 0.9, 1)); }
   else if (id === 'lock') {
@@ -48,7 +48,7 @@ function stateAt(id, t) {
     // the traffic comes back, the car pulls away again, the view opens wide and becomes the dashcam's footage frame
     const d = 22 * (gained(1) + 1 + 0.6 * t); s.lit = true; s.mark = 1; s.markA = 1 - io3(map(t, 0, 0.3));
     s.vf = io3(map(t, 0.05, 0.4)); s.fade = io3(map(t, 0.1, 0.4)); s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d;
-    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = io3(map(t, 0.55, 1)); s.dim = 0;
+    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = 0; s.dim = 0; s.zoom = io3(map(t, 0.58, 1));
   } else {
     const d = 22 * (gained(1) + t); s.h = lerp(14, 0, io3(map(t, 0, 0.3))); s.cone = 1 - map(t, 0, 0.3); s.lit = true; s.vf = 0;
     s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d; s.fade = 1 - map(t, 0, 0.3); s.chip = 1 - map(t, 0, 0.3);
@@ -267,7 +267,7 @@ export async function initHighlights({ progress, beats }) {
     const sh = 0;
 
     ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-    ctx.save(); const pz = 1 + 0.018 * st.kick; ctx.translate(V.cx, V.ey); ctx.scale(pz, pz); ctx.translate(-V.cx, -V.ey);   // a small punch at the moment of impact
+    ctx.save(); const pz = (1 + 0.018 * st.kick) * Math.exp(st.zoom * Math.log(11)), zy = V.ey - 0.7 * V.s; ctx.translate(V.cx, zy); ctx.scale(pz, pz); ctx.translate(-V.cx, -zy);   // a small punch at impact; at the end the view pushes into the camera   // a small punch at the moment of impact
     road(); cone(st, st.jolt); pool(st);
 
     if (sprites) {
@@ -289,6 +289,7 @@ export async function initHighlights({ progress, beats }) {
     impact(st); chip(st);
     ctx.restore();
 
+    if (st.zoom > 0.5) { ctx.fillStyle = `rgba(0,0,0,${io3(map(st.zoom, 0.55, 1))})`; ctx.fillRect(0, 0, V.W, V.H); }   // the lens goes dark as we arrive
     if (st.split > 0.001) splitFX(st.split);
     filmFrame(st);
 

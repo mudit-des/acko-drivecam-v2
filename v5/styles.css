@@ -1064,9 +1064,8 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
    masked to the circle of the lens opening (--iris-r, measured from the 3D scene) until that fills the screen.
    ========================================================================== */
 .story { margin-top: -200vh; pointer-events: none; }   /* v5: pinned over the last two screens of the highlights, the footage frame opens into the film */
-.story-sticky { pointer-events: none; opacity: clamp(0, calc((var(--iris-p, 0) - 0.09) * 5), 1); --iris-r: calc(var(--iris-p, 0) * 130vmax); --iris-soft: max(10px, calc(var(--iris-r) * 0.07));
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--iris-r) - var(--iris-soft)), rgba(0,0,0,0) var(--iris-r)); mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--iris-r) - var(--iris-soft)), rgba(0,0,0,0) var(--iris-r)); }
-.story-sticky.open { opacity: 1; -webkit-mask-image: none; mask-image: none; pointer-events: auto; }
+.story-sticky { pointer-events: none; opacity: clamp(0, calc((var(--iris-p, 0) - 0.4) * 1.67), 1); }   /* a slow dissolve out of the dark road scene, no wipe */
+.story-sticky.open { opacity: 1; pointer-events: auto; }
 
 /* ==========================================================================
    Footer game — pull the car back and let go; its headlight flashes "DRIVE SAFE" in Morse (js/footer.js)
@@ -1133,3 +1132,27 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   .hx.hx2 .hx-beat .headline-lg { font-size: clamp(28px, 8vw, 38px); }
 }
 .hx.hx2 .hx-beat { transition: none; will-change: opacity, transform; }
+
+/* ==========================================================================
+   Insurance: the ambassadors on the left, what comes with the plan on the right (as on acko.com/gi/drivecam/launch)
+   ========================================================================== */
+.insurance { background: #000; overflow: hidden; padding: clamp(64px, 8vw, 120px) 0 0; position: relative; }
+.insurance .anchor { position: absolute; top: 0; }
+.ins-wrap { width: min(1240px, 100% - var(--gutter, 40px) * 2); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+.insurance .duo { margin: 0; width: 100%; height: clamp(300px, 33vw, 500px); align-self: end; }
+.ins-copy { padding-bottom: clamp(40px, 6vw, 96px); }
+.ins-copy .headline-md { margin-bottom: 16px; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.25; }
+.ins-copy .headline-lg { margin-bottom: 14px; font-size: clamp(30px, 3.4vw, 50px); line-height: 1.08; }
+.ins-copy .accent { color: #926ff3; }
+.ins-list { list-style: none; margin: clamp(28px, 3vw, 44px) 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; }
+.ins-list li { display: flex; gap: 14px; align-items: flex-start; }
+.ins-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.08); display: grid; place-items: center; }
+.ins-ico svg { width: 18px; height: 18px; fill: none; stroke: #b59cf5; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ins-list strong { display: block; color: var(--text); font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.ins-list p { font-size: 14px; line-height: 1.45; color: var(--text-2); }
+@media (max-width: 860px) {
+  .ins-wrap { grid-template-columns: 1fr; }
+  .ins-copy { order: -1; padding-bottom: 0; }
+  .ins-list { grid-template-columns: 1fr; gap: 22px; }
+  .insurance .duo { height: clamp(320px, 92vw, 520px); }
+}
