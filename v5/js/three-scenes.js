@@ -136,8 +136,8 @@ if (HERO === '2') {
   };
 }
 
-/* ═══════════ CAMERA — macro dolly into the lens ═══════════ */
-{
+/* ═══════════ CAMERA — macro dolly into the lens (v5: removed from the page) ═══════════ */
+if (document.getElementById('macro-canvas')) {
   const stage = new Stage(document.getElementById('macro-canvas'), { fov: 24, distance: 6.2, envIntensity: 1.3, portraitFit: 0.95 });
   const product = new Product(geo, { stand: false });
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
@@ -177,8 +177,8 @@ if (HERO === '2') {
   };
 }
 
-/* ═══════════ CLOSER LOOK — side-by-side viewer ═══════════ */
-{
+/* ═══════════ CLOSER LOOK — side-by-side viewer (v5: removed from the page) ═══════════ */
+if (document.querySelector('[data-viewer]')) {
   const root = document.querySelector('[data-viewer]');
   const canvas = document.getElementById('closer-canvas');
   const stage = new Stage(canvas, { fov: 24, distance: 7.0, envIntensity: 1.3, portraitFit: 0.72 });

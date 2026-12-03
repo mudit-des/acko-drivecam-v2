@@ -31,7 +31,7 @@ const gained = (t) => { let a = 0; const n = 24; for (let i = 0; i < n; i++) a +
 
 /** every moving part of the scene for one beat at progress t (0..1). Values meet at the beat boundaries. */
 function stateAt(id, t) {
-  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, split: 0 };
+  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, markA: 1, split: 0, film: 0 };
   if (id === 'video') { s.vf = 0.35 + 0.65 * map(t, 0, 0.3); s.cone = map(t, 0, 0.2); s.view = 0; s.split = 1 - io3(map(t, 0.1, 0.9)); }
   else if (id === 'fov') { s.h = lerp(14, 78, io3(map(t, 0.2, 0.8))); s.arc = map(t, 0.3, 0.5) * (1 - map(t, 0.9, 1)); }
   else if (id === 'lock') {
@@ -44,6 +44,11 @@ function stateAt(id, t) {
     s.jolt = k > 0 ? 0.05 * Math.exp(-k * 12) * Math.sin(k * 70) : 0; s.egoX = -0.32 * s.kick; s.m.x += 0.4 * s.kick; s.m.head += 0.12 * s.kick;
     s.burst = map(t, 0.42, 0.44) * (1 - map(t, 0.46, 0.7)); s.chip = map(t, 0.5, 0.6);
     s.brake = map(t, 0.42, 0.46) * (1 - 0.15 * map(t, 0.85, 1)); s.mBrake = map(t, 0.45, 0.5) * 0.9;
+  } else if (id === 'see') {
+    // the traffic comes back, the car pulls away again, the view opens wide and becomes the dashcam's footage frame
+    const d = 22 * (gained(1) + 1 + 0.6 * t); s.lit = true; s.mark = 1; s.markA = 1 - io3(map(t, 0, 0.3));
+    s.vf = io3(map(t, 0.05, 0.4)); s.fade = io3(map(t, 0.1, 0.4)); s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d;
+    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = io3(map(t, 0.55, 1)); s.dim = 0;
   } else {
     const d = 22 * (gained(1) + t); s.h = lerp(14, 0, io3(map(t, 0, 0.3))); s.cone = 1 - map(t, 0, 0.3); s.lit = true; s.vf = 0;
     s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d; s.fade = 1 - map(t, 0, 0.3); s.chip = 1 - map(t, 0, 0.3);
@@ -188,8 +193,9 @@ export async function initHighlights({ progress, beats }) {
   const FROM = [[0.9, 1.0], [-0.2, -1.1], [-1.0, 0.25]];        // where each piece starts (in mark widths), relative to its place
   const cover = (st) => {
     const p = st.mark; if (p < 0.002) return;
-    const k = (8.6 * V.s) / 169, cx = V.cx, cy = V.ey - 0.3 * V.s;
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2); ctx.scale(k, k); ctx.translate(-84.5, -63.3);
+    const k = (8.6 * V.s * (1 + 0.3 * (1 - st.markA))) / 169, cx = V.cx, cy = V.ey - 0.3 * V.s;
+    if (st.markA < 0.003) return;
+    ctx.save(); ctx.globalAlpha = st.markA; ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2); ctx.scale(k, k); ctx.translate(-84.5, -63.3);
     const done = map(p, 0.7, 1), glow = ctx.createRadialGradient(84, 63, 0, 84, 63, 190); glow.addColorStop(0, `rgba(${VIOLET},${0.34 * done})`); glow.addColorStop(1, `rgba(${VIOLET},0)`); ctx.fillStyle = glow; ctx.fillRect(-160, -160, 480, 400);
     MARK.forEach(([path, col], i) => {
       const come = io3(map(p, 0.0 + i * 0.07, 0.55 + i * 0.07)), fill = io3(map(p, 0.3 + i * 0.1, 0.72 + i * 0.1)), rest = 1 - come;
@@ -224,6 +230,22 @@ export async function initHighlights({ progress, beats }) {
       if (x > 90) { ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText('480p', x - 12, ly); }
       if (x < V.W - 90) { ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText('1440p', x + 12, ly); }
     }
+  };
+
+  /* the dashcam's footage frame: starts as the view the camera has, ends as the full-screen frame the road stories open into */
+  const clockStr = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+  const filmFrame = (st) => {
+    const f = st.film; if (f < 0.01) return;
+    const { W, H } = V, mx = lerp(W * 0.3, 18, f), my = lerp(H * 0.34, 18, f), x = mx, y = my, w = W - mx * 2, h = H - my * 2, c = Math.min(34, w * 0.05);
+    ctx.save(); ctx.globalAlpha = f;
+    ctx.fillStyle = `rgba(0,0,0,${0.5 * (1 - f)})`; ctx.fillRect(0, 0, W, my); ctx.fillRect(0, H - my, W, my); ctx.fillRect(0, my, mx, H - my * 2); ctx.fillRect(W - mx, my, mx, H - my * 2);   // the world outside the frame goes dark
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(x, y + c); ctx.lineTo(x, y); ctx.lineTo(x + c, y); ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
+    ctx.moveTo(x, y + h - c); ctx.lineTo(x, y + h); ctx.lineTo(x + c, y + h); ctx.moveTo(x + w - c, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - c); ctx.stroke();
+    const hud = io3(map(f, 0.5, 1)), fs = Math.max(11, Math.min(14, W * 0.011)); ctx.globalAlpha = hud * f; ctx.font = `400 ${fs}px Euclid, system-ui, sans-serif`; ctx.textBaseline = 'middle';
+    const ty = y + c * 0.9 + 6; ctx.fillStyle = '#ff4a42'; ctx.beginPath(); ctx.arc(x + c + 6, ty, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.textAlign = 'left'; ctx.fillText('REC', x + c + 16, ty); ctx.textAlign = 'center'; ctx.fillText(clockStr(), W / 2, ty); ctx.textAlign = 'right'; ctx.fillText('1440p · 156° · Night', x + w - c - 6, ty);
+    ctx.restore();
   };
 
   const frame = (now) => {
@@ -268,6 +290,7 @@ export async function initHighlights({ progress, beats }) {
     ctx.restore();
 
     if (st.split > 0.001) splitFX(st.split);
+    filmFrame(st);
 
     const deg = Math.round(id === 'fov' ? st.h * 2 : 156); if (numFov && deg !== lastDeg) { lastDeg = deg; numFov.textContent = deg; }
   };

@@ -1063,7 +1063,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
    The stories start two screens early, so they are pinned over the camera for its last screen of scroll,
    masked to the circle of the lens opening (--iris-r, measured from the 3D scene) until that fills the screen.
    ========================================================================== */
-.story { margin-top: -200vh; pointer-events: none; }
+.story { margin-top: -200vh; pointer-events: none; }   /* v5: pinned over the last two screens of the highlights, the footage frame opens into the film */
 .story-sticky { pointer-events: none; opacity: clamp(0, calc((var(--iris-p, 0) - 0.09) * 5), 1); --iris-r: calc(var(--iris-p, 0) * 130vmax); --iris-soft: max(10px, calc(var(--iris-r) * 0.07));
   -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--iris-r) - var(--iris-soft)), rgba(0,0,0,0) var(--iris-r)); mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--iris-r) - var(--iris-soft)), rgba(0,0,0,0) var(--iris-r)); }
 .story-sticky.open { opacity: 1; -webkit-mask-image: none; mask-image: none; pointer-events: auto; }
@@ -1121,7 +1121,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .hx.hx2 .hx-beat .eyebrow { margin-bottom: 18px; color: var(--text-3); }
 .hx.hx2 .hx-num { color: #8f6bff; }
 
-.hx.hx2 .hx-rail { position: absolute; left: var(--pad); right: var(--pad); top: auto; bottom: clamp(22px, 5vh, 44px); transform: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: stretch; z-index: 4; }
+.hx.hx2 .hx-rail { position: absolute; left: var(--pad); right: var(--pad); top: auto; bottom: clamp(22px, 5vh, 44px); transform: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; justify-items: stretch; z-index: 4; }
 .hx.hx2 .hx-rail li { display: block; padding: 10px 0 0; font-size: 12px; color: var(--text-3); }
 .hx.hx2 .hx-rail li::after { display: block; width: auto; height: 3px; margin-top: 8px; border-radius: 2px; background: #2a2a2d; transition: background-color .32s var(--ease); }
 .hx.hx2 .hx-rail li.on::after { width: auto; background: #fff; }
