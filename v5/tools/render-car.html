@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>render-car</title>
+<style>html,body{margin:0;background:#2a2b2f;color:#ccc;font:12px/1.4 ui-monospace,monospace}#row{display:flex;gap:12px;padding:10px}canvas{background:#3a3b40;border-radius:8px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="row"></div><pre id="out"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* Renders the concept car top-down, nose up, into transparent sprites: ?paints=pearl,graphite,silver&flip=1&save=1
+   Each sprite is 560 x 1120 px for a frame 3.1 m wide x 6.2 m tall (180.6 px per metre). */
+const Q = new URLSearchParams(location.search), flip = Q.get('flip') === '1', save = Q.get('save') === '1';
+const PAINTS = { pearl: '#e9eaee', graphite: '#33353b', silver: '#9a9ea8', red: '#c8261f', violet: '#5a35e0' };
+const names = (Q.get('paints') || 'pearl').split(',');
+const PW = 560, PH = 1120, FW = 3.1, FH = 6.2;
+
+const gltf = await new GLTFLoader().loadAsync('../assets/model/concept/CarConcept.glb');
+const car = gltf.scene;
+const box = new THREE.Box3().setFromObject(car), ctr = box.getCenter(new THREE.Vector3());
+car.position.sub(new THREE.Vector3(ctr.x, 0, ctr.z));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(PW, PH); renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.add(car);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.9;
+const key = new THREE.DirectionalLight('#fff4e6', 2.4); key.position.set(-4, 9, 2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -4, near: 1, far: 20 }); key.shadow.bias = -0.0004; key.shadow.radius = 5; scene.add(key);
+const fill = new THREE.DirectionalLight('#cfe0ff', 0.7); fill.position.set(5, 6, -3); scene.add(fill);
+const cam = new THREE.OrthographicCamera(-FW / 2, FW / 2, FH / 2, -FH / 2, 0.1, 30);
+cam.position.set(0, 12, 0); cam.up.set(0, 0, flip ? 1 : -1); cam.lookAt(0, 0, 0);
+
+const body = [], body2 = [];
+car.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.name === 'Paint 1 Carmine') body.push(o.material); if (/^Interior|Floormat|Dashboard|Panel/.test(o.material.name)) { o.material = new THREE.MeshBasicMaterial({ color: '#030407' }); } if (o.material.name === 'Paint 2 Carmine') body2.push(o.material); } });
+
+/* the open cockpit is flat black in the render; turn it into a pane of dark glass with a soft sky reflection */
+function glass(c) {
+  const x = c.getContext('2d'), id = x.getImageData(0, 0, PW, PH), d = id.data;
+  for (let y = 0; y < PH; y++) for (let xx = 0; xx < PW; xx++) {
+    const i = (y * PW + xx) * 4; if (d[i + 3] < 250 || d[i] > 16 || d[i + 1] > 16 || d[i + 2] > 18) continue;
+    const u = (xx / PW), v = (y / PH), band = Math.max(0, 1 - Math.abs((u * 0.9 + v * 0.55) - 0.78) * 5.5), sky = Math.max(0, 0.5 - v) * 0.36 + band * 0.2 + Math.max(0, 0.35 - u) * 0.12;
+    d[i] = 8 + 150 * sky; d[i + 1] = 11 + 175 * sky; d[i + 2] = 17 + 215 * sky;
+  }
+  x.putImageData(id, 0, 0);
+}
+const row = document.getElementById('row'), out = {};
+for (const n of names) {
+  for (const m of body) { m.color.set(PAINTS[n]); m.roughness = 0.32; m.metalness = 0.55; m.clearcoat = 1; m.clearcoatRoughness = 0.08; }
+  for (const m of body2) { m.color.set(n === 'pearl' ? '#cfd1d6' : PAINTS[n]); }
+  renderer.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; c.getContext('2d').drawImage(renderer.domElement, 0, 0); row.appendChild(c); c.style.height = '560px'; c.style.width = '280px';
+  glass(c); out[n] = c;
+}
+// the long shadow: the silhouette, swept to one side, blurred in three layers
+const sil = document.createElement('canvas'); sil.width = PW; sil.height = PH; const sx = sil.getContext('2d'); sx.drawImage(out[names[0]], 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#000'; sx.fillRect(0, 0, PW, PH);
+const SW = PW * 2, sh = document.createElement('canvas'); sh.width = SW; sh.height = PH; const hx = sh.getContext('2d');
+const layer = (n, reach, blur, a) => { hx.save(); hx.filter = `blur(${blur}px)`; hx.globalAlpha = a / Math.sqrt(n); for (let i = 0; i < n; i++) { const k = i / (n - 1); hx.drawImage(sil, SW / 2 - PW / 2 - reach * k, 10 + reach * 0.25 * k); } hx.restore(); };
+layer(26, 300, 22, 0.55); layer(14, 120, 9, 0.5); layer(1.01, 0, 4, 0.5);
+sh.style.height = '560px'; sh.style.width = '560px'; row.appendChild(sh); out.shadow = sh;
+document.getElementById('out').textContent = 'ready';
+
+if (save) {
+  for (const [k, c] of Object.entries(out)) {
+    const r = await fetch('http://127.0.0.1:5392/' + k + '.png', { method: 'POST', body: await new Promise((res) => c.toBlob(res, 'image/png')) });
+    document.getElementById('out').textContent += ' ' + k + ':' + r.status;
+  }
+}
+</script></body></html>

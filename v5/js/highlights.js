@@ -8,7 +8,7 @@
  *  ways); only the road and the tyres use time. Units: metres, +y ahead of the ego car.
  * ────────────────────────────────────────────────────────────────────────── */
 import { clamp, lerp, damp, map, reduced } from './scene.js';
-import { makeSprites, drawCar } from './topcar.js';
+import { makePhotoSprites, drawCar } from './topcar.js';
 
 const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const LANE = 3.6, ROAD = 10.8, CRUISE = 9, DASH = 3, PERIOD = 12, GANTRY = 84;
@@ -29,8 +29,8 @@ const gained = (t) => { let a = 0; const n = 24; for (let i = 0; i < n; i++) a +
 
 /** every moving part of the scene for one beat at progress t (0..1). Values meet at the beat boundaries. */
 function stateAt(id, t) {
-  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0 };
-  if (id === 'video') { s.vf = 0.35 + 0.65 * map(t, 0, 0.3); s.cone = map(t, 0, 0.2); s.view = 1 - map(t, 0.8, 1); }
+  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, split: 0 };
+  if (id === 'video') { s.vf = 0.35 + 0.65 * map(t, 0, 0.3); s.cone = map(t, 0, 0.2); s.view = 0; s.split = 1 - io3(map(t, 0.1, 0.9)); }
   else if (id === 'fov') { s.h = lerp(14, 78, io3(map(t, 0.2, 0.8))); s.arc = map(t, 0.3, 0.5) * (1 - map(t, 0.9, 1)); }
   else if (id === 'lock') {
     s.h = lerp(78, 14, io3(map(t, 0, 0.2))); s.lit = true; s.vf = 1 - slowing(t);
@@ -87,7 +87,7 @@ export async function initHighlights({ progress, beats }) {
     const key = `${V.s.toFixed(1)}|${dpr}`;
     if (key !== spriteKey && !building) {
       building = true;
-      Promise.all([makeSprites({ paint: PAINT.ego, cam: true, s: V.s, dpr, shape: 'sleek', shadow: SHADOW }), makeSprites({ paint: PAINT.a, s: V.s, dpr, shape: 'sleek', shadow: SHADOW }), makeSprites({ paint: PAINT.m, s: V.s, dpr, shape: 'sleek', shadow: SHADOW })])
+      Promise.all([makePhotoSprites({ paint: 'pearl', cam: true, s: V.s }), makePhotoSprites({ paint: 'graphite', s: V.s }), makePhotoSprites({ paint: 'silver', s: V.s })])
         .then(([ego, a, m]) => { sprites = { ego, a, m }; spriteKey = key; }).catch((e) => console.warn('[DriveCam] car art failed', e)).finally(() => { building = false; });
     }
   };
@@ -200,6 +200,29 @@ export async function initHighlights({ progress, beats }) {
     ctx.restore();
   };
 
+  /* 1440p: the left of a moving line is the footage at a poor quality (soft, blocky, grey, grainy); the right is sharp. Scrolling pulls the line left. */
+  const small = document.createElement('canvas'), sctx = small.getContext('2d');
+  const noise = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), id = x.createImageData(128, 128); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } x.putImageData(id, 0, 0); return c; })();
+  const splitFX = (frac) => {
+    const cw = canvas.width, ch = canvas.height, dx = Math.round(V.W * frac * V.dpr), px = 7 * V.dpr;
+    small.width = Math.ceil(cw / px); small.height = Math.ceil(ch / px); sctx.imageSmoothingEnabled = true; sctx.drawImage(canvas, 0, 0, cw, ch, 0, 0, small.width, small.height);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, dx, ch); ctx.clip();
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, small.width, small.height, 0, 0, cw, ch);
+    ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.75; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, dx, ch);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.16; ctx.fillStyle = ctx.createPattern(noise, 'repeat'); ctx.fillRect(0, 0, dx, ch);
+    ctx.restore();
+    ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    const x = Math.round(V.W * frac), mid = V.H * 0.5;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x - 0.75, 0, 1.5, V.H);
+    if (frac < 0.995) {
+      ctx.fillStyle = 'rgba(20,21,25,.8)'; ctx.beginPath(); ctx.arc(x, mid, 17, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 4, mid - 5); ctx.lineTo(x - 9, mid); ctx.lineTo(x - 4, mid + 5); ctx.moveTo(x + 4, mid - 5); ctx.lineTo(x + 9, mid); ctx.lineTo(x + 4, mid + 5); ctx.stroke();
+      ctx.font = '400 13px Euclid, system-ui, sans-serif'; ctx.textBaseline = 'middle'; const ly = V.H * 0.2;
+      if (x > 90) { ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText('480p', x - 12, ly); }
+      if (x < V.W - 90) { ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText('1440p', x + 12, ly); }
+    }
+  };
+
   const frame = (now) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -220,7 +243,7 @@ export async function initHighlights({ progress, beats }) {
 
     ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     ctx.save(); const pz = 1 + 0.018 * st.kick; ctx.translate(V.cx, V.ey); ctx.scale(pz, pz); ctx.translate(-V.cx, -V.ey);   // a small punch at the moment of impact
-    road(); cone(st, st.jolt); viewfinder(st); pool(st);
+    road(); cone(st, st.jolt); pool(st);
 
     if (sprites) {
       const ang = (c) => (Math.atan2(Math.abs(c.x - APEX.x), c.y - APEX.y) * 180) / Math.PI;
@@ -234,6 +257,8 @@ export async function initHighlights({ progress, beats }) {
     }
     impact(st); chip(st);
     ctx.restore();
+
+    if (st.split > 0.001) splitFX(st.split);
 
     const deg = Math.round(id === 'fov' ? st.h * 2 : 156); if (numFov && deg !== lastDeg) { lastDeg = deg; numFov.textContent = deg; }
   };

@@ -208,10 +208,39 @@ export async function makeSprites({ paint, cam = false, s, dpr = 1, shape = 'suv
   return { body, dark, shadow: sh, s, lamps: lampsFor(shape), wheelX: wheelX(shape) };
 }
 
+/* ── photographic cars ──────────────────────────────────────────────────────────────────────────────
+ *  The sprites in assets/cars/ are renders of a free 3D concept car (Khronos glTF "Car Concept", CC-BY 4.0, from the public-domain
+ *  Sketchfab model by Unity Fan), shot top-down by tools/render-car.html. Each is 560 x 1120 px for a 3.1 x 6.2 m frame; the car is
+ *  4.36 m long in it, so it is drawn 1.124x to make a 4.9 m car. The shadow sprite is 1120 x 1120 and falls to the left. */
+const PHOTO = { fw: 3.1, fh: 6.2, z: 4.9 / 4.36 };
+const imgCache = {};
+const load = (src) => (imgCache[src] ||= new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = new URL(src, import.meta.url).href; }));
+export async function makePhotoSprites({ paint = 'pearl', cam = false, s }) {
+  const [body, shadow] = await Promise.all([load(`../assets/cars/${paint}.png`), load('../assets/cars/shadow.png')]);
+  const dark = document.createElement('canvas'); dark.width = body.width; dark.height = body.height; const x = dark.getContext('2d'); x.drawImage(body, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(4,5,9,.66)'; x.fillRect(0, 0, dark.width, dark.height);
+  return { photo: true, body, dark, shadow, s, cam, lamps: { head: [[-62, -232], [62, -232]], tail: [[-56, 230], [56, 230]] } };
+}
+
 /** draw one car. st: { x, y } = body centre in CSS px; heading (rad, clockwise); steer (rad); lit 0..1; brake 0..1 */
 export function drawCar(ctx, sp, st) {
   const u = sp.s / U_PER_M, { x, y, heading = 0, steer = 0, lit = 1, brake = 0, alpha = 1 } = st;
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
+  if (sp.photo) {
+    const k = sp.s * PHOTO.z, w = PHOTO.fw * k, h = PHOTO.fh * k;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sp.shadow, -w, -h / 2, 2 * w, h);                                      // the shadow stays put as the car turns: the light does not
+    ctx.rotate(heading);
+    ctx.drawImage(sp.body, -w / 2, -h / 2, w, h);
+    if (lit < 0.999) { ctx.globalAlpha = alpha * (1 - lit); ctx.drawImage(sp.dark, -w / 2, -h / 2, w, h); ctx.globalAlpha = alpha; }
+    if (sp.cam) { const cy = -0.9 * sp.s, g = ctx.createRadialGradient(0, cy, 0, 0, cy, 0.34 * sp.s); g.addColorStop(0, 'rgba(143,107,255,.55)'); g.addColorStop(1, 'rgba(143,107,255,0)'); ctx.fillStyle = g; ctx.fillRect(-0.4 * sp.s, cy - 0.4 * sp.s, 0.8 * sp.s, 0.8 * sp.s); ctx.fillStyle = '#0a0a0e'; ctx.beginPath(); ctx.roundRect(-0.2 * sp.s, cy - 0.07 * sp.s, 0.4 * sp.s, 0.14 * sp.s, 0.05 * sp.s); ctx.fill(); ctx.fillStyle = '#b79cff'; ctx.beginPath(); ctx.arc(0, cy, 0.035 * sp.s, 0, Math.PI * 2); ctx.fill(); }
+    if (st.lamps !== false) {
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = (px, py, r, rgbs, a) => { const g = ctx.createRadialGradient(px * u, py * u, 0, px * u, py * u, r * u); g.addColorStop(0, `rgba(${rgbs},${a})`); g.addColorStop(1, `rgba(${rgbs},0)`); ctx.fillStyle = g; ctx.fillRect((px - r) * u, (py - r) * u, 2 * r * u, 2 * r * u); };
+      for (const [px, py] of sp.lamps.tail) glow(px, py, 26 + 26 * brake, '255,32,24', (0.3 + 0.6 * brake) * alpha);
+      for (const [px, py] of sp.lamps.head) glow(px, py, 22, '200,224,255', 0.28 * alpha * lit);
+    }
+    ctx.restore(); return;
+  }
   ctx.drawImage(sp.shadow, -SVB.cx * u, -SVB.cy * u, SVB.w * u, SVB.h * u);          // the shadow stays put as the car turns: the light does not
   ctx.rotate(heading);
   for (const [wx, wy, front] of (() => { const wx = sp.wheelX ?? WHEEL.x; return [[-wx, WHEEL.front, 1], [wx, WHEEL.front, 1], [-wx, WHEEL.rear, 0], [wx, WHEEL.rear, 0]]; })()) {
