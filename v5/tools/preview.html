@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Side-by-side preview: desktop (1440×900) and phone (390×844). Open /v4/tools/preview.html?hero=2 (add &w=2400&h=1100 for a wide desktop) -->
+<html><head><meta charset="utf-8"><title>preview</title>
+<style>html,body{margin:0;background:#333}iframe{position:absolute;top:0;border:0;background:#000}#d{left:0;width:1440px;height:900px;transform:scale(.82);transform-origin:0 0}#m{left:1200px;width:390px;height:844px;transform:scale(.82);transform-origin:0 0}</style></head>
+<body><iframe id="d"></iframe><iframe id="m"></iframe>
+<script>
+const P = new URLSearchParams(location.search); const AT = P.get('at'); P.delete('at'); const DW = +P.get('w') || 1440, DH = +P.get('h') || 900; P.delete('w'); P.delete('h');
+const q = P.toString() ? '?' + P.toString() : '';
+{ const d = document.getElementById('d'), m = document.getElementById('m'); d.style.width = DW + 'px'; d.style.height = DH + 'px'; m.style.left = (DW * 0.82 + 20) / 0.82 * 0.82 + 'px'; }
+document.getElementById('d').src = '../index.html' + q; document.getElementById('m').src = '../index.html' + q;
+window.D = () => document.getElementById('d').contentWindow; window.M = () => document.getElementById('m').contentWindow;
+window.go = (w, sel, frac = 0, extra = 0) => { const win = w === 'm' ? M() : D(); const el = win.document.querySelector(sel); const top = el.getBoundingClientRect().top + win.scrollY; const h = el.offsetHeight - win.innerHeight; win.scrollTo({ top: top + Math.max(0, h) * frac + extra, behavior: 'instant' }); return Math.round(top); };
+window.both = (sel, frac = 0, extra = 0) => { go('d', sel, frac, extra); go('m', sel, frac, extra); return 1; };
+window.errs = [];
+{ const at = new URLSearchParams(location.search).get('at'); if (at) { const [sel, frac = '0', extra = '0'] = at.split(':'); addEventListener('load', () => setTimeout(() => both(sel, +frac, +extra), 2600)); } }
+['d', 'm'].forEach((id) => { const f = document.getElementById(id); f.addEventListener('load', () => { const w = f.contentWindow; w.addEventListener('error', (e) => errs.push(id + ': ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); w.addEventListener('unhandledrejection', (e) => errs.push(id + ' rej: ' + ((e.reason && e.reason.message) || e.reason))); const ow = w.console.warn; w.console.warn = (...a) => { errs.push(id + ' warn: ' + a.map((x) => (x && x.message) || String(x)).join(' ').slice(0, 220)); ow.apply(w.console, a); }; }); });
+</script></body></html>

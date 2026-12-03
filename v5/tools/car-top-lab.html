@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car top-down lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px/1.3 system-ui, sans-serif; color: #aaa; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 70vw; }
+  #ui button { background: #1a1a1d; color: #ddd; border: 1px solid #333; border-radius: 999px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  #ui button.on { background: #fff; color: #000; }
+  #ui b { width: 100%; font-weight: 500; color: #666; margin-top: 4px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<script type="module">
+import * as THREE from 'three';
+import { loadCar, makeCar } from '../js/car.js';
+
+const Q = new URLSearchParams(location.search);
+const cfg = {
+  paint: Q.get('paint') || 'pearl',
+  tilt: +(Q.get('tilt') ?? 10),        // degrees off vertical
+  env: Q.get('env') || 'studio',
+  exp: +(Q.get('exp') ?? 1.0),
+  height: +(Q.get('h') ?? 24),
+  fov: +(Q.get('fov') ?? 26),
+};
+const PAINTS = { pearl: 0xe9eaed, silver: 0x9ea2a8, graphite: 0x2a2c31, violet: 0x4b2fc2, black: 0x0c0d0f };
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = cfg.exp;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050506);
+const camera = new THREE.PerspectiveCamera(cfg.fov, 1, 0.1, 200); camera.up.set(0, 0, 1);
+
+/* ── environment: what the paint and glass reflect. From above, the roof and bonnet mirror the sky,
+      so the "sky" is a large soft gradient box with long strips either side ── */
+function envScene(kind) {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), new THREE.MeshBasicMaterial({ color: kind === 'cool' ? 0x070a12 : 0x0a0a0c, side: THREE.BackSide })));
+  const grad = (w, h) => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); const g = x.createRadialGradient(128, 128, 8, 128, 128, 128); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#9a9a9a'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const panel = (w, h, pos, I, tint = 0xffffff, map = null) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(I), map, side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); s.add(m); };
+  panel(26, 16, [0, 14, 0], 3.4, 0xffffff, grad());                       // big soft overhead: the roof's reflection
+  panel(1.6, 22, [-11, 7, 0], 2.6, 0xffffff);                              // long side strips: crisp highlights down the shoulders
+  panel(1.6, 22, [11, 7, 0], 2.2, kind === 'cool' ? 0xcfe0ff : 0xffffff);
+  panel(18, 1.4, [0, 6, 13], 1.8);                                         // thin front/back strips: the bonnet and tail edges
+  panel(18, 1.4, [0, 6, -13], 1.4, 0xdbe6ff);
+  const pm = new THREE.PMREMGenerator(renderer); const tex = pm.fromScene(s, 0.02).texture; pm.dispose(); return tex;
+}
+scene.environment = envScene(cfg.env); scene.environmentIntensity = 0.8;
+
+/* ── lights: a high key for form, a low cool rim for edges, shadow from the key ── */
+const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-1.2, 18, -1.6); key.target.position.set(0, 0, 0);
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); const sc = key.shadow.camera; sc.left = -6; sc.right = 6; sc.top = 6; sc.bottom = -6; sc.near = 1; sc.far = 40; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 9; key.shadow.blurSamples = 25;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0xcfdcff, 1.1); rim.position.set(6, 3, 6); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0x9aa3b8, 0x0a0a0a, 0.7));
+
+/* ── road: matte asphalt with grain, three lanes, dashed lines ── */
+function asphalt() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#17181a'; x.fillRect(0, 0, 512, 512);
+  const img = x.getImageData(0, 0, 512, 512), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 22 + (Math.random() < 0.015 ? 26 : 0); d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 12); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const LANE = 3.6, W = LANE * 3;
+const road = new THREE.Mesh(new THREE.PlaneGeometry(W, 90), new THREE.MeshStandardMaterial({ map: asphalt(), roughness: 0.82, metalness: 0, envMapIntensity: 0.25 }));
+road.rotation.x = -Math.PI / 2; road.receiveShadow = true; scene.add(road);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x0a0a0b, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
+const paintMat = new THREE.MeshStandardMaterial({ color: 0xcfd0d4, roughness: 0.55, envMapIntensity: 0.35 });
+const dashGeo = new THREE.PlaneGeometry(0.16, 2.6);
+for (const x of [-LANE / 2, LANE / 2]) for (let z = -44; z < 44; z += 6) { const m = new THREE.Mesh(dashGeo, paintMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.004, z); scene.add(m); }
+for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 90), paintMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.004, 0); scene.add(m); }
+
+/* ── the car ── */
+await loadCar();
+const ego = makeCar({ paint: PAINTS[cfg.paint] ?? PAINTS.pearl, headlights: false });
+ego.useEnv(scene.environment, 1.0);
+ego.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+scene.add(ego.group);
+// a couple of neighbours so the scene reads as traffic
+const others = [[-LANE, 7.5, 0x2a2c31], [LANE, 12.5, 0x4a4d54]].map(([x, z, p]) => { const v = makeCar({ paint: p }); v.useEnv(scene.environment, 0.85); v.group.position.set(x, 0, z); v.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(v.group); return v; });
+ego.lights.brake(0);
+
+function place() {
+  const t = (cfg.tilt * Math.PI) / 180, H = cfg.height, tz = 1.8;
+  camera.position.set(0, H * Math.cos(t), tz - H * Math.sin(t)); camera.lookAt(0, 0, tz);
+  renderer.toneMappingExposure = cfg.exp;
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); place();
+
+renderer.setAnimationLoop(() => { renderer.render(scene, camera); });
+
+/* ── tiny control strip ── */
+const ui = document.getElementById('ui');
+const row = (label, key, opts) => { ui.insertAdjacentHTML('beforeend', `<b>${label}</b>`); opts.forEach(([name, val]) => { const b = document.createElement('button'); b.textContent = name; b.className = String(cfg[key]) === String(val) ? 'on' : ''; b.onclick = () => { Q.set(key === 'height' ? 'h' : key, val); location.search = Q.toString(); }; ui.appendChild(b); }); };
+row('paint', 'paint', Object.keys(PAINTS).map((k) => [k, k]));
+row('tilt °', 'tilt', [0, 10, 20, 35].map((v) => [v, v]));
+row('env', 'env', [['studio', 'studio'], ['cool', 'cool']]);
+row('exposure', 'exp', [0.8, 1, 1.3, 1.7].map((v) => [v, v]));
+row('height m', 'height', [11, 17, 24].map((v) => [v, v]));
+</script>
+</body>
+</html>

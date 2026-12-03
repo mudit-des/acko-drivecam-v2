@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom top-down car · lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px system-ui, sans-serif; color: #888; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #ui a { color: #ddd; background: #1a1a1d; border: 1px solid #333; border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"><a href="?s=62">3 cars</a><a href="?s=150&one=pearl">zoom pearl</a><a href="?s=150&one=graphite">zoom graphite</a><a href="?s=150&one=violet">zoom violet</a><a href="?s=62&steer=0.4&brake=1">steer + brake</a></div>
+<script type="module">
+import { makeSprites, drawCar } from '../js/topcar.js';
+const Q = new URLSearchParams(location.search), s = +(Q.get('s') ?? 62), steer = +(Q.get('steer') ?? 0), brake = +(Q.get('brake') ?? 0), one = Q.get('one');
+const PAINTS = { pearl: '#e8e9ec', graphite: '#2b2d33', violet: '#5a35e0', silver: '#a3a7ae' };
+const dpr = Math.min(devicePixelRatio, 2), cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+
+// asphalt with grain
+const g = document.createElement('canvas'); g.width = g.height = 256; const gx = g.getContext('2d'); gx.fillStyle = '#232427'; gx.fillRect(0, 0, 256, 256);
+const id = gx.getImageData(0, 0, 256, 256); for (let i = 0; i < id.data.length; i += 4) { const n = (Math.random() - 0.5) * 20 + (Math.random() < 0.012 ? 22 : 0); id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; } gx.putImageData(id, 0, 0);
+ctx.fillStyle = ctx.createPattern(g, 'repeat'); ctx.fillRect(0, 0, W, H);
+const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+const list = one ? [[one, true]] : [['pearl', true], ['graphite', false], ['violet', false]];
+const sprites = await Promise.all(list.map(([n, cam]) => makeSprites({ paint: PAINTS[n], cam, s, dpr, shape: Q.get('shape') || 'sleek', shadow: { dir: -1, len: 0.5, dy: 0.2, color: '#000', op: 1 } })));
+list.forEach((_, i) => drawCar(ctx, sprites[i], { x: W * (i + 0.5) / list.length, y: H / 2, steer, brake, lit: 1, heading: steer ? 0.06 * (i - 1) : 0 }));
+</script>
+</body>
+</html>

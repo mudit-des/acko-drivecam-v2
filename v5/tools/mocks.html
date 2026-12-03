@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section 2 · style mocks</title>
+<style>
+  @font-face { font-family: "Euclid"; font-weight: 400; src: url("https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf") format("opentype"); }
+  @font-face { font-family: "Euclid"; font-weight: 600; src: url("https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf") format("opentype"); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #101012; color: #bbb; font-family: "Euclid", system-ui, sans-serif; padding: 24px; }
+  .mock { max-width: 1280px; margin: 0 auto 36px; }
+  .cap { margin: 12px 4px 0; font-size: 14px; line-height: 1.4; color: #9a9aa2; }
+  .cap b { color: #fff; font-weight: 600; }
+  .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; }
+  .stage canvas { position: absolute; display: block; }
+  .copy { position: absolute; left: 6%; top: 50%; transform: translateY(-50%); width: 31%; z-index: 3; }
+  .copy .eye { font-size: clamp(10px, 1vw, 13px); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1.4em; opacity: .6; }
+  .copy h2 { font-size: clamp(28px, 4.2vw, 58px); line-height: 1.04; font-weight: 600; letter-spacing: -.02em; }
+  .copy h2 em { font-style: normal; color: #6f47ea; }
+  .copy p { margin-top: 1.1em; font-size: clamp(12px, 1.3vw, 18px); line-height: 1.45; opacity: .7; }
+  .light .copy { color: #15151a; } .dark .copy { color: #fff; }
+  .tilt { perspective: 1250px; perspective-origin: 62% 100%; }
+  .tilt canvas { left: 50%; top: 52%; width: 150%; transform: translate(-46%, -50%) rotateX(38deg); transform-origin: 50% 80%; }
+  .haze { position: absolute; inset: 0; pointer-events: none; z-index: 2; background: linear-gradient(180deg, #e7e2da 0%, rgba(231,226,218,.85) 14%, rgba(231,226,218,0) 46%); }
+  .stage:not(.tilt) canvas { inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<section class="mock"><div class="stage light" id="A"><canvas></canvas><div class="copy"><p class="eye">Field of view</p><h2><em>156°</em> wide.</h2><p>The lens takes in the lanes beside you, not just the one ahead.</p></div></div>
+  <p class="cap"><b>A · Light, flat top-down.</b> Warm concrete, thin cream lane lines, long soft shadows to the left, sleek sedans. The cone is a gentle violet tint with hairline edges. Closest to your Polestar / Uber-style references.</p></section>
+
+<section class="mock"><div class="stage light tilt" id="B"><canvas></canvas><div class="haze"></div><div class="copy"><p class="eye">Field of view</p><h2><em>156°</em> wide.</h2><p>The lens takes in the lanes beside you, not just the one ahead.</p></div></div>
+  <p class="cap"><b>B · Light, subtle tilt.</b> The same scene laid back about 38° with depth haze toward the horizon. Note: the cars are flat art, so the tilt only foreshortens them; a true 3D tilt would need a 3D model.</p></section>
+
+<section class="mock"><div class="stage dark" id="C"><canvas></canvas><div class="copy"><p class="eye">Field of view</p><h2><em>156°</em> wide.</h2><p>The lens takes in the lanes beside you, not just the one ahead.</p></div></div>
+  <p class="cap"><b>C · Dark, flat top-down.</b> The same restraint on asphalt, to stay in the site's dark theme: thin white lines, a pool of light under the car, almost no effects.</p></section>
+
+<section class="mock"><div class="stage light" id="D"><canvas></canvas><div class="copy"><p class="eye">Field of view</p><h2><em>156°</em> wide.</h2><p>The lens takes in the lanes beside you, not just the one ahead.</p></div></div>
+  <p class="cap"><b>D · Poster: cream and a violet stripe.</b> Like your red-stripe reference: the lane is an ACKO-violet stripe on cream, a black car straddling it, white neighbours, long blue shadows. The boldest, most brand-led option.</p></section>
+
+<script type="module">
+import { makeSprites, drawCar } from '../js/topcar.js';
+
+const rnd = Math.random, DPR = 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/** a soft, uneven ground: big blotches of tone, then fine grain */
+function lightGround(ctx, W, H, base) {
+  ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingQuality = 'high';
+  for (const [n, a] of [[9, 0.55], [26, 0.4], [70, 0.22]]) {
+    const c = document.createElement('canvas'); c.width = n; c.height = Math.max(2, Math.round((n * H) / W)); const x = c.getContext('2d'), id = x.createImageData(c.width, c.height);
+    for (let i = 0; i < id.data.length; i += 4) { const v = 226 + rnd() * 29; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+    x.putImageData(id, 0, 0); ctx.globalAlpha = a; ctx.drawImage(c, 0, 0, W, H);
+  }
+  ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(120,96,96,.10)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function darkGround(ctx, W, H) {
+  ctx.fillStyle = '#16171a'; ctx.fillRect(0, 0, W, H);
+  const c = document.createElement('canvas'); c.width = c.height = 256 * DPR; const x = c.getContext('2d'), id = x.createImageData(c.width, c.height);
+  for (let i = 0; i < id.data.length; i += 4) { const v = 22 + rnd() * 16 + (rnd() < 0.01 ? 22 : 0); id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  x.putImageData(id, 0, 0); ctx.save(); ctx.scale(1 / DPR, 1 / DPR); ctx.fillStyle = ctx.createPattern(c, 'repeat'); ctx.fillRect(0, 0, W * DPR, H * DPR); ctx.restore();
+}
+/** lane lines: dashed between lanes, solid at the carriageway edge */
+function lanes(ctx, W, H, cx, s, ey, color, alpha, { from = -4, to = 4, stripe = false } = {}) {
+  ctx.fillStyle = color; ctx.globalAlpha = alpha;
+  for (let k = from; k <= to; k++) {
+    const x = cx + (k * 3.6 + 1.8) * s, solid = Math.abs(k * 3.6 + 1.8) > 5.3 && Math.abs(k * 3.6 + 1.8) < 5.5, wd = (solid ? 0.2 : 0.14) * s;
+    if (solid) ctx.fillRect(x - wd / 2, 0, wd, H);
+    else for (let my = -((ey / s) + 12); my < (H - ey) / s + 12; my += 12) ctx.fillRect(x - wd / 2, ey - (my + 3) * s, wd, 3 * s);
+  }
+  ctx.globalAlpha = 1;
+}
+/** the camera's view: a soft tint that fades with distance, hairline edges, a scan arc */
+function cone(ctx, ax, ay, R, half, { mode, rgb, a, edge, arc }) {
+  const sector = (h) => { const r = (h * Math.PI) / 180; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.arc(ax, ay, R, -Math.PI / 2 - r, -Math.PI / 2 + r); ctx.closePath(); };
+  ctx.save(); ctx.globalCompositeOperation = mode;
+  for (const [h, k] of [[half, 1], [half * 0.5, 0.8]]) { const g = ctx.createRadialGradient(ax, ay, 0, ax, ay, R); g.addColorStop(0, `rgba(${rgb},${a * k})`); g.addColorStop(0.55, `rgba(${rgb},${a * k * 0.45})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; sector(h); ctx.fill(); }
+  ctx.restore();
+  const e = ctx.createRadialGradient(ax, ay, 0, ax, ay, R); e.addColorStop(0, `rgba(${edge},.7)`); e.addColorStop(1, `rgba(${edge},0)`); ctx.strokeStyle = e; ctx.lineWidth = 1.2;
+  for (const sg of [-1, 1]) { const r = -Math.PI / 2 + (sg * half * Math.PI) / 180; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + Math.cos(r) * R, ay + Math.sin(r) * R); ctx.stroke(); }
+  if (arc) { ctx.save(); ctx.strokeStyle = arc; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(ax, ay, R * 0.34, -Math.PI / 2 - (half * Math.PI) / 180, -Math.PI / 2 + (half * Math.PI) / 180); ctx.stroke(); ctx.restore(); }
+}
+
+async function mock(id, o) {
+  const stage = document.getElementById(id), cv = stage.querySelector('canvas'), W = o.W ?? 1280, H = o.H ?? 720, s = o.s ?? 54, ctx = cv.getContext('2d');
+  cv.width = W * DPR; cv.height = H * DPR; ctx.scale(DPR, DPR);
+  const cx = W * (o.cx ?? 0.68), ey = H * (o.ey ?? 0.7), ax = cx, ay = ey - 0.2 * s;
+  o.ground(ctx, W, H, cx, s, ey);
+  const sp = await Promise.all([['ego', o.ego, true], ['a', o.a, false], ['m', o.m, false]].map(([, p, cam]) => makeSprites({ paint: p, cam, s, dpr: DPR, shape: 'sedan', shadow: o.shadow })));
+  const car = (sprite, x, y, extra = {}) => drawCar(ctx, sprite, { x: cx + x * s, y: ey - y * s, lit: 1, lamps: o.lamps ?? true, ...extra });
+  // shadows first (all cars), then the view, then the cars: so one car never shades another's body
+  car(sp[1], o.ax ?? -3.6, 6.4, { heading: 0.0 }); car(sp[2], o.mx ?? 3.6, 3.9, { heading: 0.0 });
+  cone(ctx, ax, ay, o.coneR ?? 15 * s, 78, o.cone);
+  car(sp[1], o.ax ?? -3.6, 6.4); car(sp[2], o.mx ?? 3.6, 3.9); car(sp[0], 0, 0);
+  if (o.after) o.after(ctx, W, H, cx, ey, s);
+}
+
+/* A — light, flat */
+mock('A', { ground: (c, W, H, cx, s, ey) => { lightGround(c, W, H, '#e6e1d8'); lanes(c, W, H, cx, s, ey, '#f7f4ee', 0.95, { from: -6, to: 4 }); },
+  ego: '#d3d6db', a: '#f4f2ee', m: '#ecebe8', shadow: { dir: -1, len: 1.25, dy: 0.12, color: '#4a5878', op: 1 },
+  cone: { mode: 'multiply', rgb: '126,92,236', a: 0.2, edge: '111,71,234', arc: 'rgba(111,71,234,.5)' } });
+
+/* B — light, tilted */
+mock('B', { W: 1700, H: 1000, s: 70, cx: 0.5, ey: 0.62, ground: (c, W, H, cx, s, ey) => { lightGround(c, W, H, '#e6e1d8'); lanes(c, W, H, cx, s, ey, '#f7f4ee', 0.95, { from: -6, to: 6 }); },
+  ego: '#d3d6db', a: '#f4f2ee', m: '#ecebe8', shadow: { dir: -1, len: 1.25, dy: 0.12, color: '#4a5878', op: 1 },
+  cone: { mode: 'multiply', rgb: '126,92,236', a: 0.2, edge: '111,71,234', arc: 'rgba(111,71,234,.5)' } });
+
+/* C — dark, flat */
+mock('C', { ground: (c, W, H, cx, s, ey) => { darkGround(c, W, H); lanes(c, W, H, cx, s, ey, '#ffffff', 0.5, { from: -6, to: 4 });
+    c.globalCompositeOperation = 'lighter'; const p = c.createRadialGradient(cx, ey - 2 * s, 0, cx, ey - 2 * s, 9 * s); p.addColorStop(0, 'rgba(255,255,255,.07)'); p.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = p; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+    const v = c.createRadialGradient(W * 0.65, H * 0.55, H * 0.3, W * 0.65, H * 0.55, W * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, W, H); },
+  ego: '#e8e9ec', a: '#2b2d33', m: '#9296a0', shadow: { dir: -1, len: 0.5, dy: 0.2, color: '#000', op: 1 },
+  cone: { mode: 'lighter', rgb: '120,90,240', a: 0.28, edge: '167,139,255', arc: 'rgba(255,255,255,.5)' } });
+
+/* D — cream and a violet stripe */
+mock('D', { ax: -4.5, mx: 4.5, ground: (c, W, H, cx, s, ey) => {
+    lightGround(c, W, H, '#eee6d6');
+    for (const [a, b] of [[-2.75, -0.42], [0.42, 2.75]]) { const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#7a55f0'); g.addColorStop(1, '#5a35d8'); c.fillStyle = g; c.fillRect(cx + a * s, 0, (b - a) * s, H); }
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(cx - 3.0 * s, 0, 0.13 * s, H); c.fillRect(cx + 2.87 * s, 0, 0.13 * s, H); },
+  ego: '#17181c', a: '#f4f2ee', m: '#f4f2ee', shadow: { dir: 1, len: 1.7, dy: 0.18, color: '#3c4b6e', op: 1 },
+  cone: { mode: 'screen', rgb: '255,255,255', a: 0.2, edge: '255,255,255', arc: 'rgba(255,255,255,.7)' } });
+</script>
+</body>
+</html>

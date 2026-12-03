@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- The SUV, before and after. Same camera, same studio, one divider you drag.
+     http://127.0.0.1:5173/v4/tools/car-review.html
+     Left of the divider: Premium_SUV.glb as supplied. Right: v4/assets/model/suv.glb, made from it by tools/build-car.mjs. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUV — your GLB and the rework in use</title>
+<style>
+  :root { --text: #f5f5f7; --text-2: #a1a1a6; --hair: rgba(255,255,255,.14); }
+  html, body { margin: 0; height: 100%; background: #08080a; color: var(--text); font: 13px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 999px; background: rgba(28,28,30,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--hair); z-index: 5; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+  .bar button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; color: var(--text-2); white-space: nowrap; font-size: 12.5px; transition: background-color .2s, color .2s; }
+  .bar button:hover { color: var(--text); } .bar button.on { background: var(--text); color: #000; }
+  .bar i { width: 1px; height: 18px; background: var(--hair); margin: 0 4px; flex: none; }
+  .chip { width: 18px !important; height: 18px; padding: 0 !important; border-radius: 50% !important; border: 1.5px solid rgba(255,255,255,.35) !important; box-sizing: border-box; flex: none; } .chip.on { border-color: #fff !important; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+  .tag { position: fixed; top: 74px; z-index: 4; pointer-events: none; }
+  .tag b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+  .tag span { color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tag.l { left: 20px; } .tag.r { right: 20px; text-align: right; }
+  .split { position: fixed; top: 0; bottom: 0; width: 0; z-index: 3; }
+  .split::before { content: ""; position: absolute; top: 0; bottom: 0; left: -0.5px; width: 1px; background: rgba(255,255,255,.75); }
+  .grip { position: absolute; top: 50%; left: -22px; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; border: 0; cursor: ew-resize; touch-action: none; background: rgba(250,250,252,.97) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M15 13l-5 5 5 5M21 13l5 5-5 5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 34px no-repeat; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  .grip::after { content: ""; position: absolute; left: 50%; top: -100vh; width: 36px; height: 200vh; transform: translateX(-50%); }
+  .notes { position: fixed; left: 20px; bottom: 18px; width: min(430px, calc(100vw - 40px)); max-height: 46vh; overflow: auto; z-index: 5; padding: 14px 16px; border-radius: 16px; background: rgba(22,22,24,.84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--hair); }
+  .notes summary { cursor: pointer; font-weight: 600; font-size: 13px; list-style: none; } .notes summary::after { content: " +"; color: var(--text-2); } .notes[open] summary::after { content: " –"; }
+  .notes ol { margin: 10px 0 0; padding-left: 18px; color: var(--text-2); } .notes li { margin: 5px 0; } .notes li b { color: var(--text); font-weight: 600; }
+  .refpic { position: fixed; right: 20px; bottom: 48px; width: min(300px, 28vw); margin: 0; z-index: 5; cursor: zoom-in; border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: #fff; transition: width .35s cubic-bezier(.4,0,.2,1); }
+  .refpic.big { width: min(900px, 62vw); cursor: zoom-out; } .refpic img { display: block; width: 100%; } .refpic figcaption { position: absolute; left: 8px; top: 7px; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
+  .refpic.none { display: none; }
+  .hint { position: fixed; right: 20px; bottom: 20px; color: var(--text-2); font-size: 12px; z-index: 4; pointer-events: none; }
+  .load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-2); z-index: 6; background: #08080a; transition: opacity .6s; } .load.done { opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head><body>
+<canvas id="c"></canvas>
+<div class="load" id="load">Loading both models…</div>
+<div class="bar" id="bar">
+  <button data-view="front34" class="on">Front ¾</button><button data-view="side">Side</button><button data-view="rear34">Rear ¾</button><button data-view="front">Front</button><button data-view="rear">Rear</button><button data-view="top">Top</button><button data-view="face">Nose</button><button data-view="tail">Tail</button><button data-view="wheel">Wheel</button>
+  <i></i><button data-mode="paint" class="on">Paint</button><button data-mode="clay">Clay</button><button data-mode="wire">Wire</button>
+  <i></i><button class="chip on" data-colour="#e4e5e7" style="background:#e4e5e7" title="White (as in your reference)"></button><button class="chip" data-colour="#c9ccd1" style="background:#aeb1b6" title="Silver"></button><button class="chip" data-colour="#16181c" style="background:#16181c" title="Graphite"></button><button class="chip" data-colour="#1f4a3d" style="background:#1f4a3d" title="Green"></button><button class="chip" data-colour="#4a0f14" style="background:#4a0f14" title="Red"></button>
+</div>
+<div class="tag l"><b id="nameA">Your GLB</b><span id="statA">as supplied</span></div>
+<div class="tag r"><b>Reworked · in use on the site</b><span id="statB"></span></div>
+<div class="split" id="split"><button class="grip" id="grip" aria-label="Drag to compare"></button></div>
+<details class="notes" open>
+  <summary>What changed, part by part</summary>
+  <ol id="notes"></ol>
+</details>
+<div class="hint">Drag the divider to compare · drag elsewhere to orbit · scroll to zoom</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const NOTES = [
+  ['Form', 'The reference is a box with rounded corners: flat sides, a flat upright face, a rectangle from above. One smooth deformation of the whole body — so every part still meets its neighbours — gives it a bowed nose and tail, a tapering tail, a face that leans back, a falling roofline, a crowned bonnet and roof, and sides that are fullest at the shoulder.'],
+  ['Stance', 'The wheel arches had a hand\'s width of air round the tyres. They now close in round them, and the wheels sit flush with the body side.'],
+  ['Surfaces', 'Normals are rebuilt from the new shape, weighted by angle and area, with real creases kept crisp. Layered parts (lamps, shut lines, the black band round the glass) are lifted clear of what they lie on, so nothing flickers.'],
+  ['Paint and glass', 'Clear-coated metallic paint instead of flat colour. The glass was opaque; it is now tinted and see-through, so the cabin shows.'],
+  ['Tyres', 'A smooth doughnut of 77,000 triangles becomes a real section — bead, bulging sidewall, square shoulder, four grooves — in 6,000.'],
+  ['Tail lamps', 'Added: a dark red lens down each side of the tailgate with a lit blade inside, under the existing light bar. The plank of a roof spoiler is shortened.'],
+  ['Weight', 'Flat areas lose the triangles they never needed, evenly, so reflections stay clean. Parts are merged by material and the four wheels share one set of meshes. A second, lighter build (73,000 triangles, 1.1 MB) is used for traffic in the distance and on phones.'],
+  ['On the site', 'Wheels spin and the front pair steer; the tail lamps brighten when a car brakes; each car on the road has its own paint colour; the number plate sits on the model\'s own plate.'],
+  ['Not changed', 'The design itself — grille, lamps, wheels, cabin — is the reference\'s. There are no badges.'],
+];
+document.getElementById('notes').innerHTML = NOTES.map(([h, t]) => `<li><b>${h}.</b> ${t}</li>`).join('');
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false;
+
+/* a car studio: a dark room with long soft lights overhead and along the walls — reflections that show every curve and every flaw */
+function carStudio() {
+  const sc = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(40, 16, 40), new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.BackSide })); room.position.y = 7.5; sc.add(room);
+  const panel = (w, h, x, y, z, rx, ry, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
+  panel(3.2, 15, 0, 7, 0, Math.PI / 2, 0, 9); panel(1.1, 15, -4.2, 6.4, 0, Math.PI / 2, 0, 5); panel(1.1, 15, 4.2, 6.4, 0, Math.PI / 2, 0, 5);
+  panel(16, 2.6, 0, 2.6, -11, 0, 0, 2.2); panel(16, 2.6, 0, 2.6, 11, 0, Math.PI, 2.2); panel(14, 2.2, -12, 2.4, 0, 0, Math.PI / 2, 2.6); panel(14, 2.2, 12, 2.4, 0, 0, -Math.PI / 2, 2.6);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x0c0c0e })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; sc.add(fl);
+  return sc;
+}
+const env = new THREE.PMREMGenerator(renderer).fromScene(carStudio(), 0.012).texture;
+const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(0.6, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+const pool = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(70,72,78,.5)'); g.addColorStop(0.5, 'rgba(40,41,45,.22)'); g.addColorStop(1, 'rgba(20,20,22,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function stage() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x08080a); sc.environment = env;
+  const key = new THREE.DirectionalLight(0xffffff, 0.5); key.position.set(3, 8, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.radius = 7; Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); sc.add(key);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.55 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.002; sc.add(glow);      // a faint pool of light on the floor
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 7.4), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.85 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sc.add(sh);
+  return sc;
+}
+const A = stage(), B = stage();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200), controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.minDistance = 1.2; controls.maxDistance = 26;
+
+const L = 5.05, H = 1.85;
+const VIEWS = { front34: [38, 13, 1.5, [0, -0.04, 0]], side: [90, 5, 1.42, [0, -0.06, 0]], rear34: [142, 13, 1.5, [0, -0.04, 0]], front: [0, 7, 1.3, [0, -0.02, 0]], rear: [180, 7, 1.3, [0, -0.02, 0]], top: [90, 87, 1.6, [0, 0, 0]], face: [24, 7, 0.62, [0.4, -0.1, 0.12]], tail: [156, 9, 0.62, [-0.4, -0.02, 0.12]], wheel: [70, 5, 0.42, [0.29, -0.27, 0.22]] };
+const goal = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), on: false };
+function view(name, jump) {
+  const [az, el, d, off] = VIEWS[name], a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
+  goal.tgt.set(off[2] * 2, H / 2 + off[1] * H, off[0] * L); goal.pos.copy(goal.tgt).add(new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(d * L * 1.05));
+  if (jump) { camera.position.copy(goal.pos); controls.target.copy(goal.tgt); controls.update(); } else goal.on = true;
+}
+controls.addEventListener('start', () => { goal.on = false; });
+
+/* load both, stand each on the floor, nose towards +Z */
+const loader = new GLTFLoader(), cars = {}, state = { mode: 'paint', split: 0.5 };
+const clay = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.6, metalness: 0 }), wire = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, wireframe: true, transparent: true, opacity: 0.4 });
+async function load(key, url, scene, yaw) {
+  const [gltf, head] = await Promise.all([loader.loadAsync(url), fetch(url, { method: 'HEAD' }).catch(() => null)]);
+  const car = gltf.scene, holder = new THREE.Group(); holder.add(car); car.rotation.y = yaw; scene.add(holder);
+  const box = new THREE.Box3().setFromObject(holder), c = box.getCenter(new THREE.Vector3()); holder.position.set(-c.x, -box.min.y, -c.z);
+  let tris = 0, calls = 0; const paints = new Set();
+  car.traverse((o) => { if (!o.isMesh) return; calls++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; o.castShadow = true; o.userData.mat = o.material; if (/^(paint|Body Paint)$/.test(o.material.name)) paints.add(o.material); if (o.material.transparent) o.castShadow = false; });
+  cars[key] = { car, paints, tris: Math.round(tris), calls, mb: head && head.headers.get('content-length') ? +head.headers.get('content-length') / 1e6 : 0 };
+  return cars[key];
+}
+const fmt = (c) => `${c.tris.toLocaleString('en-GB')} triangles · ${c.calls} draw calls${c.mb ? ` · ${c.mb.toFixed(1)} MB` : ''}`;
+const fresh = `?t=${Date.now()}`;      // always the latest build, never a cached one
+Promise.all([load('a', '../../Premium_SUV.glb', A, -Math.PI / 2), load('b', '../assets/model/suv.glb' + fresh, B, 0)]).then(([a, b]) => {
+  document.getElementById('statB').textContent = fmt(b); setLeft('a'); setColour('#e4e5e7');
+  document.getElementById('load').classList.add('done'); window.ready = true;
+}).catch((err) => { document.getElementById('load').textContent = 'Could not load the models: ' + err.message; });
+
+function setLeft(k) { if (!cars[k]) return; for (const q of ['a', 'c']) if (cars[q]) cars[q].car.parent.visible = q === k; document.getElementById('nameA').textContent = k === 'a' ? 'Your GLB' : 'First rework'; document.getElementById('statA').textContent = fmt(cars[k]); }
+function setRef() {}
+function setMode(m) { state.mode = m; for (const k in cars) cars[k].car.traverse((o) => { if (o.isMesh) o.material = m === 'clay' ? clay : m === 'wire' ? wire : o.userData.mat; }); }
+function setColour(hex) { for (const k in cars) cars[k].paints.forEach((p) => p.color.set(hex)); }
+document.getElementById('bar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const kind = b.dataset.view ? 'view' : b.dataset.mode ? 'mode' : b.dataset.left ? 'left' : 'colour';
+  document.querySelectorAll(`#bar [data-${kind}]`).forEach((x) => x.classList.toggle('on', x === b));
+  if (kind === 'view') { view(b.dataset.view); setRef(b.dataset.view); } else if (kind === 'mode') setMode(b.dataset.mode); else if (kind === 'left') setLeft(b.dataset.left); else setColour(b.dataset.colour);
+});
+/* the divider */
+const splitEl = document.getElementById('split'), grip = document.getElementById('grip'); let drag = false;
+grip.addEventListener('pointerdown', (e) => { drag = true; controls.enabled = false; try { grip.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); });
+grip.addEventListener('pointermove', (e) => { if (drag) state.split = Math.min(0.97, Math.max(0.03, e.clientX / innerWidth)); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => grip.addEventListener(ev, () => { drag = false; controls.enabled = true; }));
+window.lab = { view, setMode, setColour, setLeft, setRef, state, cars };
+setRef('front34');
+
+view('front34', true);
+renderer.setAnimationLoop(() => {
+  const w = innerWidth, h = innerHeight; if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  if (goal.on) { camera.position.lerp(goal.pos, 0.09); controls.target.lerp(goal.tgt, 0.09); if (camera.position.distanceTo(goal.pos) < 0.01) goal.on = false; }
+  controls.update();
+  const x = Math.round(state.split * w); splitEl.style.left = `${x}px`;
+  renderer.setScissorTest(true); renderer.setViewport(0, 0, w, h);
+  renderer.setScissor(0, 0, x, h); renderer.clear(); renderer.render(A, camera);
+  renderer.setScissor(x, 0, w - x, h); renderer.clear(); renderer.render(B, camera);
+});
+</script></body></html>

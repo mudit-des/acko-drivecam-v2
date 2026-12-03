@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section 2 · storyboard</title>
+<style>
+  @font-face { font-family: "Euclid"; font-weight: 400; src: url("https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf") format("opentype"); }
+  @font-face { font-family: "Euclid"; font-weight: 600; src: url("https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf") format("opentype"); }
+  :root { --bg:#000; --ink:#fff; --mute:#8a8a8f; --road:#141416; --lane:#2a2a2e; --other:#3a3a40; --accent:#6f47ea; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background:#0a0a0a; color:var(--ink); font-family:"Euclid",system-ui,sans-serif; padding:32px; }
+  .note { color:var(--mute); font-size:14px; margin-bottom:24px; }
+  .board { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; max-width:1400px; margin:0 auto; }
+  .frame { background:var(--bg); border-radius:20px; padding:36px 32px 24px; display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; position:relative; }
+  .scroll { position:absolute; top:14px; left:20px; font-size:12px; color:#555; letter-spacing:.06em; text-transform:uppercase; }
+  .eyebrow { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin-bottom:14px; }
+  h2 { font-size:clamp(28px,3.2vw,44px); line-height:1.05; font-weight:600; letter-spacing:-.02em; }
+  h2 em { font-style:normal; color:var(--accent); }
+  .sub { margin-top:14px; font-size:16px; line-height:1.4; color:var(--mute); }
+  .rail { grid-column:1 / -1; display:flex; gap:8px; margin-top:4px; }
+  .rail i { flex:1; height:3px; border-radius:2px; background:#222; }
+  .rail i.on { background:#fff; }
+  .rail i.done { background:#555; }
+  svg { width:100%; height:auto; display:block; }
+  @media (max-width:900px){ .board{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<p class="note">Storyboard · same pinned stage, same road and car throughout. Scrolling only changes the cone, the callouts and the copy. Frame = scroll position.</p>
+<div class="board" id="board"></div>
+
+<script>
+const BEATS = [
+  { scroll:'Scroll 0–25%', eyebrow:'Video', h:'<em>1440p</em> Quad HD.', sub:'Night vision keeps it clear, even after dark.' },
+  { scroll:'Scroll 25–50%', eyebrow:'Field of view', h:'<em>156°</em> wide.', sub:'The lens takes in the lanes beside you, not just the one ahead.' },
+  { scroll:'Scroll 50–75%', eyebrow:'Impact', h:'Footage locks on impact.', sub:'The instant it senses an impact, the clip is protected from being recorded over.' },
+  { scroll:'Scroll 75–100%', eyebrow:'Insurance', h:'Comes with ACKO car insurance.', sub:'No extra cost for the camera.' },
+];
+
+const road = `
+  <rect x="40" y="0" width="440" height="620" rx="28" fill="var(--road)"/>
+  <g stroke="var(--lane)" stroke-width="4" stroke-dasharray="26 22" stroke-linecap="round">
+    <line x1="187" y1="20" x2="187" y2="600"/><line x1="333" y1="20" x2="333" y2="600"/>
+  </g>`;
+const car = `
+  <rect x="226" y="440" width="68" height="132" rx="22" fill="#fff"/>
+  <rect x="236" y="462" width="48" height="40" rx="10" fill="#111"/>
+  <rect x="236" y="526" width="48" height="26" rx="8" fill="#e4e4e8"/>
+  <circle cx="260" cy="458" r="6" fill="var(--accent)"/>`;
+const clip = id => `<clipPath id="${id}"><rect x="40" y="0" width="440" height="620" rx="28"/></clipPath>`;
+const cone = (id, pts, op) => `<g clip-path="url(#${id})"><polygon points="${pts}" fill="var(--accent)" opacity="${op}"/></g>`;
+const label = (x, y, t, anchor='middle') => `<text x="${x}" y="${y}" fill="#fff" font-family="Euclid,system-ui" font-weight="600" font-size="20" text-anchor="${anchor}">${t}</text>`;
+
+const SCENES = [
+  // 1 — video: narrow cone, viewfinder brackets, night-vision split
+  id => `${clip(id)}${road}
+    ${cone(id,'260,440 205,70 315,70',.22)}
+    <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round">
+      <path d="M190 70v-26h26"/><path d="M330 70v-26h-26"/><path d="M190 120v26h26"/><path d="M330 120v26h-26"/>
+    </g>
+    ${label(260,102,'1440p')}
+    ${car}`,
+  // 2 — field of view: cone opens to the lanes beside, two other cars caught, arc label
+  id => `${clip(id)}${road}
+    <g fill="var(--other)"><rect x="95" y="120" width="62" height="118" rx="18"/><rect x="363" y="230" width="62" height="118" rx="18"/></g>
+    ${cone(id,'260,440 -20,30 540,30',.16)}${cone(id,'260,440 120,80 400,80',.24)}
+    <path d="M190 392 A82 82 0 0 1 330 392" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    ${label(260,364,'156°')}
+    ${car}`,
+  // 3 — impact: car ahead, burst, clip locked chip
+  id => `${clip(id)}${road}
+    <rect x="229" y="290" width="62" height="118" rx="18" fill="var(--other)"/>
+    ${cone(id,'260,440 205,60 315,60',.2)}
+    <g fill="var(--accent)"><polygon points="260,262 272,288 300,280 284,304 308,322 278,324 270,352 254,326 224,334 240,306 214,288 246,288" /></g>
+    ${car}
+    <g transform="translate(330 470)">
+      <rect width="130" height="44" rx="22" fill="#fff"/>
+      <rect x="16" y="19" width="14" height="12" rx="2" fill="#000"/><path d="M19 19v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#000" stroke-width="2.4"/>
+      <text x="40" y="29" font-family="Euclid,system-ui" font-weight="600" font-size="15" fill="#000">Clip locked</text>
+    </g>`,
+  // 4 — cover: road dims, flat shield over the car
+  id => `${clip(id)}${road}
+    <rect x="40" y="0" width="440" height="620" rx="28" fill="#000" opacity=".35"/>
+    ${car}
+    <g transform="translate(180 230) scale(1.3)">
+      <path d="M60 5c15 9 31 13 47 14v43c0 33-21 56-47 70C34 118 13 95 13 62V19c16-1 32-5 47-14z" fill="var(--accent)"/>
+      <text x="60" y="78" text-anchor="middle" font-family="Euclid,system-ui" font-weight="600" font-size="22" fill="#fff">ACKO</text>
+    </g>`,
+];
+
+const board = document.getElementById('board');
+BEATS.forEach((b, i) => {
+  const id = 'c' + i;
+  board.insertAdjacentHTML('beforeend', `
+    <section class="frame">
+      <span class="scroll">${b.scroll}</span>
+      <div><p class="eyebrow">${b.eyebrow}</p><h2>${b.h}</h2><p class="sub">${b.sub}</p></div>
+      <svg viewBox="0 0 520 620" aria-hidden="true">${SCENES[i](id)}</svg>
+      <div class="rail">${BEATS.map((_, j) => `<i class="${j === i ? 'on' : j < i ? 'done' : ''}"></i>`).join('')}</div>
+    </section>`);
+});
+</script>
+</body>
+</html>
