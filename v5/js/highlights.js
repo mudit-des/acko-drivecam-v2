@@ -8,11 +8,11 @@
  *  ways); only the road and the tyres use time. Units: metres, +y ahead of the ego car.
  * ────────────────────────────────────────────────────────────────────────── */
 import { clamp, lerp, damp, map, reduced } from './scene.js';
-import { makePhotoSprites, drawCar } from './topcar.js';
+import { makePhotoSprites, makeTrafficSprites, drawCar } from './topcar.js';
 
 const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const LANE = 3.6, ROAD = 10.8, CRUISE = 9, DASH = 3, PERIOD = 12, GANTRY = 84;
-const APEX = { x: 0, y: 0.2 }, CONE_R = 17, CAR_HALF = 2.48;
+const APEX = { x: 0, y: 0.2 }, CONE_R = 17, CAR_HALF = 2.35;
 const VIOLET = '111,71,234', VIOLET_HI = '167,139,255';
 const SHIELD = new Path2D('M60 5c15 9 31 13 47 14v43c0 33-21 56-47 70C34 118 13 95 13 62V19c16-1 32-5 47-14z');
 const MARK = [   // the ACKO logomark, back to front: [path, colour]
@@ -20,6 +20,8 @@ const MARK = [   // the ACKO logomark, back to front: [path, colour]
   [new Path2D('M166.79,42.99c.44-.27,1.03-.64,1.23-1.37.18-.66.1-1.48-.27-2.07-.68-1.08-1.81-1.8-3.06-2.59C130.01,14.97,103.75,5.72,94.56,3.15,81.89-.4,75.18-.03,74.09.05,50.96,1.67,11.99,32.5,11.99,32.5c0,0,31.79-7.52,105.26,26.34,2.36,1.09,4.78,2.19,7.24,3.32l40.13-18.02s1.48-.71,2.17-1.14Z'), '#926ff3'],
   [new Path2D('M49.22,63.28c.04-8.18,1.1-16.37,3.04-24.46,0,0,.26-1.01.26-1.01-14.47-3.3-25.13-3.99-31.54-3.99-5.29,0-8.09.46-9.05.66-1.72.37-2.94,1.69-3.81,2.81C2.96,43.94,0,53.41,0,63.28H0c0,9.87,2.96,19.34,8.13,25.98.87,1.11,2.08,2.44,3.81,2.81.96.2,3.76.66,9.05.66,6.4,0,17.07-.69,31.54-3.99,0,0-.26-1.01-.26-1.01-1.94-8.09-3-16.28-3.04-24.46Z'), '#b59cf5'],
 ];
+// ambient traffic: [sprite index in sprites.amb (Bus, Truck, Van, Pickup), x (m), rel speed, loop length (m), start (m)]
+const AMBIENT = [{ i: 0, x: -2 * LANE, rel: 0.35, span: 80, y0: 30 }, { i: 1, x: 2 * LANE, rel: 0.6, span: 96, y0: 70 }, { i: 2, x: -3 * LANE, rel: 0.45, span: 70, y0: 12 }, { i: 3, x: 3 * LANE, rel: 0.8, span: 62, y0: 40 }];
 const PAINT = { ego: '#e8e9ec', a: '#2b2d33', m: '#9296a0' };
 const SHADOW = { dir: -1, len: 0.5, dy: 0.2, color: '#000', op: 1 };
 
@@ -87,8 +89,9 @@ export async function initHighlights({ progress, beats }) {
     const key = `${V.s.toFixed(1)}|${dpr}`;
     if (key !== spriteKey && !building) {
       building = true;
-      Promise.all([makePhotoSprites({ paint: 'pearl', cam: true, s: V.s }), makePhotoSprites({ paint: 'graphite', s: V.s }), makePhotoSprites({ paint: 'silver', s: V.s })])
-        .then(([ego, a, m]) => { sprites = { ego, a, m }; spriteKey = key; }).catch((e) => console.warn('[DriveCam] car art failed', e)).finally(() => { building = false; });
+      Promise.all([makePhotoSprites({ paint: 'pearl', cam: true, s: V.s }), ...['Taxi', 'Sedan', 'Bus', 'Truck', 'Van', 'Pickup'].map((name) => makeTrafficSprites({ name, s: V.s }))])
+        .then(([ego, a, m, ...amb]) => { sprites = { ego, a, m, amb }; spriteKey = key; })
+        .catch((e) => console.warn('[DriveCam] car art failed', e)).finally(() => { building = false; });
     }
   };
   new ResizeObserver(layout).observe(sticky); layout();
@@ -249,6 +252,12 @@ export async function initHighlights({ progress, beats }) {
       const ang = (c) => (Math.atan2(Math.abs(c.x - APEX.x), c.y - APEX.y) * 180) / Math.PI;
       lit.a = damp(lit.a, st.lit || st.h > ang(st.a) ? 1 : 0, 9, dt); lit.m = damp(lit.m, st.lit || st.h > ang(st.m) ? 1 : 0, 9, dt);
       const lo = 0.12;
+      AMBIENT.forEach((v, i) => {                       // the other lanes: slower and faster traffic drifting past, dim, decorative
+        const sp = sprites.amb[v.i]; if (!sp) return;
+        const y = ((((v.y0 - zEgo * v.rel) % v.span) + v.span) % v.span) - v.span * 0.35 + (st.a.y - 9) * 0.0;
+        if (Y(y) < -sp.len * V.s || Y(y) > V.H + sp.len * V.s || X(v.x) < -3 * V.s || X(v.x) > V.W + 3 * V.s) return;
+        drawCar(ctx, sp, { x: rp(X(v.x)), y: rp(Y(y)), lit: v.lit ?? 0.6, alpha: st.fade });
+      });
       drawCar(ctx, sprites.a, { x: rp(X(st.a.x)), y: rp(Y(st.a.y)), lit: lerp(lo, 1, lit.a), alpha: st.fade });
       drawCar(ctx, sprites.m, { x: rp(X(st.m.x)), y: rp(Y(st.m.y)), heading: st.m.head, steer: st.m.steer, lit: lerp(lo, 1, lit.m), alpha: st.fade, brake: st.mBrake });
       if (st.dim > 0.001) { ctx.fillStyle = `rgba(0,0,0,${st.dim})`; ctx.fillRect(-20, -20, V.W + 40, V.H + 40); }

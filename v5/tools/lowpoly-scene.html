@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Low-poly traffic · scene mock</title>
+<style>html,body{margin:0;background:#101012;color:#aaa;font:13px system-ui}canvas{display:block;width:min(100vw,1280px);margin:0 auto}p{max-width:1100px;margin:8px auto;padding:0 12px}</style></head>
+<body><canvas id="c" width="2560" height="1440"></canvas>
+<p>Free low-poly vehicles (Rgsdev, CC0), rendered top-down in the same light and drawn into the dark road scene.</p>
+<script type="module">
+const c = document.getElementById('c'), ctx = c.getContext('2d'), W = 1280, H = 720, D = 2; ctx.scale(D, D);
+const load = (n) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = `../assets/cars/lp-${n}.png`; });
+const names = ['Hatchback', 'Sedan', 'SUV', 'Van', 'Bus', 'Truck', 'Taxi', 'Pickup'], I = {};
+await Promise.all(names.map(async (n) => { I[n] = { body: await load(n), shadow: await load(n + '-shadow') }; }));
+const s = 56, PX = 90, cx = W * 0.62, ey = H * 0.78, LANE = 3.6;
+// asphalt, grain, lines
+ctx.fillStyle = '#16171a'; ctx.fillRect(0, 0, W, H);
+const g = document.createElement('canvas'); g.width = g.height = 256; const gx = g.getContext('2d'), id = gx.createImageData(256, 256);
+for (let i = 0; i < id.data.length; i += 4) { const v = 22 + Math.random() * 16 + (Math.random() < 0.01 ? 22 : 0); id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gx.putImageData(id, 0, 0);
+ctx.fillStyle = ctx.createPattern(g, 'repeat'); ctx.fillRect(0, 0, W, H);
+const X = (m) => cx + m * s, Y = (m) => ey - m * s;
+ctx.fillStyle = 'rgba(255,255,255,.5)';
+for (const lx of [-3 * LANE - 1.8, -2 * LANE + 1.8 - 3.6, -LANE / 2, LANE / 2, 3 * LANE / 2 + LANE]) { if (X(lx) < W * 0.36) continue; for (let m = -8; m < 24; m += 12) ctx.fillRect(X(lx) - 0.07 * s, Y(m + 3), 0.14 * s, 3 * s); }
+ctx.fillStyle = '#e8b830'; for (const dx of [-0.12, 0.12]) ctx.fillRect(X(-2.5 * LANE) + dx * s - 1, 0, 2, H);       // a yellow double line, as on Indian roads
+ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(X(2.5 * LANE) - 0.09 * s, 0, 0.18 * s, H);
+const v = ctx.createRadialGradient(W * 0.62, H * 0.55, H * 0.3, W * 0.62, H * 0.55, W * 0.72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+// the camera's view
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; const ax = X(0), ay = Y(0.2), R = 16 * s, gr = ctx.createRadialGradient(ax, ay, 0, ax, ay, R); gr.addColorStop(0, 'rgba(120,90,240,.28)'); gr.addColorStop(1, 'rgba(120,90,240,0)'); ctx.fillStyle = gr;
+ctx.beginPath(); ctx.moveTo(ax, ay); ctx.arc(ax, ay, R, -Math.PI / 2 - 1.36, -Math.PI / 2 + 1.36); ctx.fill(); ctx.restore();
+const draw = (n, x, y, h = 0) => { const { body, shadow } = I[n], k = s / PX, w = body.width * k, ht = body.height * k; ctx.save(); ctx.translate(X(x), Y(y)); ctx.drawImage(shadow, -w, -ht / 2, 2 * w, ht); ctx.rotate(h); ctx.drawImage(body, -w / 2, -ht / 2, w, ht); ctx.restore(); };
+draw('Bus', -2 * LANE, 11); draw('Taxi', -LANE, 5); draw('Truck', 2 * LANE, 9); draw('SUV', LANE, 3.8, 0.0); draw('Van', 3 * LANE - 1.2, -4);
+draw('Sedan', -2 * LANE, -3.5); draw('Hatchback', 0, 0);
+ctx.fillStyle = '#fff'; ctx.font = '600 56px system-ui'; ctx.fillText('156° wide.', W * 0.06, H * 0.5);
+</script></body></html>

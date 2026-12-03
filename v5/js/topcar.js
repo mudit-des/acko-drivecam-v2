@@ -212,13 +212,19 @@ export async function makeSprites({ paint, cam = false, s, dpr = 1, shape = 'suv
  *  The sprites in assets/cars/ are renders of a free 3D concept car (Khronos glTF "Car Concept", CC-BY 4.0, from the public-domain
  *  Sketchfab model by Unity Fan), shot top-down by tools/render-car.html. Each is 560 x 1120 px for a 3.1 x 6.2 m frame; the car is
  *  4.36 m long in it, so it is drawn 1.124x to make a 4.9 m car. The shadow sprite is 1120 x 1120 and falls to the left. */
-const PHOTO = { fw: 3.1, fh: 6.2, z: 4.9 / 4.36 };
+const PHOTO = { pxm: 560 / 3.1, z: 4.9 / 4.36 };
 const imgCache = {};
 const load = (src) => (imgCache[src] ||= new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = new URL(src, import.meta.url).href; }));
+/** the free low-poly traffic (Rgsdev, CC0): assets/cars/lp-NAME.png, 90 px per metre, shadow 2x as wide */
+export async function makeTrafficSprites({ name, s }) {
+  const [body, shadow] = await Promise.all([load(`../assets/cars/lp-${name}.png`), load(`../assets/cars/lp-${name}-shadow.png`)]);
+  const dark = document.createElement('canvas'); dark.width = body.width; dark.height = body.height; const x = dark.getContext('2d'); x.drawImage(body, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(4,5,9,.66)'; x.fillRect(0, 0, dark.width, dark.height);
+  return { photo: true, pxm: 90, z: 1, body, dark, shadow, s, cam: false, lamps: { head: [], tail: [] }, len: body.height / 90 };
+}
 export async function makePhotoSprites({ paint = 'pearl', cam = false, s }) {
   const [body, shadow] = await Promise.all([load(`../assets/cars/${paint}.png`), load('../assets/cars/shadow.png')]);
   const dark = document.createElement('canvas'); dark.width = body.width; dark.height = body.height; const x = dark.getContext('2d'); x.drawImage(body, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(4,5,9,.66)'; x.fillRect(0, 0, dark.width, dark.height);
-  return { photo: true, body, dark, shadow, s, cam, lamps: { head: [[-62, -232], [62, -232]], tail: [[-56, 230], [56, 230]] } };
+  return { photo: true, pxm: PHOTO.pxm, z: PHOTO.z, body, dark, shadow, s, cam, lamps: { head: [[-62, -232], [62, -232]], tail: [[-56, 230], [56, 230]] } };
 }
 
 /** draw one car. st: { x, y } = body centre in CSS px; heading (rad, clockwise); steer (rad); lit 0..1; brake 0..1 */
@@ -226,7 +232,7 @@ export function drawCar(ctx, sp, st) {
   const u = sp.s / U_PER_M, { x, y, heading = 0, steer = 0, lit = 1, brake = 0, alpha = 1 } = st;
   ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
   if (sp.photo) {
-    const k = sp.s * PHOTO.z, w = PHOTO.fw * k, h = PHOTO.fh * k;
+    const k = (sp.s * sp.z) / sp.pxm, w = sp.body.width * k, h = sp.body.height * k;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(sp.shadow, -w, -h / 2, 2 * w, h);                                      // the shadow stays put as the car turns: the light does not
     ctx.rotate(heading);
