@@ -108,7 +108,8 @@ export async function initHighlights({ progress, beats }) {
   /* the last beat shrinks the scene into a box that lands exactly where Proof's footage frame sits, then becomes it.
      The Proof section is pulled up under the end of this one so the two line up at the moment this section lets go. */
   const story = document.getElementById('story'), pframe = story && story.querySelector('.ptl-frame');
-  const dock = { x: 0, y: 0, w: 0, h: 0, ok: false };
+  const dock = { x: 0, y: 0, w: 0, h: 0, ok: false, S: null };
+  const pcv = story && story.querySelector('.ptl-canvas');   // Proof's own canvas: the shrinking box turns into its first story
   const boxEl = document.createElement('div'); boxEl.className = 'hx-box'; boxEl.setAttribute('aria-hidden', 'true'); sticky.appendChild(boxEl);
   const layoutDock = () => {
     if (!story || !pframe || !V.H) return;
@@ -120,10 +121,10 @@ export async function initHighlights({ progress, beats }) {
   new ResizeObserver(layoutDock).observe(document.documentElement); addEventListener('load', layoutDock); layoutDock();
   const shrink = (box) => {
     const c = canvas.style;
-    if (box < 0.001 || !dock.ok) { c.transform = ''; c.clipPath = ''; boxEl.style.opacity = 0; return; }
+    if (box < 0.001 || !dock.ok) { dock.S = null; c.transform = ''; c.clipPath = ''; boxEl.style.opacity = 0; return; }
     const { W, H } = V, asp = dock.w / dock.h, sw = Math.min(W, H * asp), sh = sw / asp, sx = clamp(V.cx - sw / 2, 0, W - sw), sy = clamp(V.ey - 0.74 * sh, 0, H - sh);
     const D = { x: lerp(0, dock.x, box), y: lerp(0, dock.y, box), w: lerp(W, dock.w, box), h: lerp(H, dock.h, box) }, k = D.w / lerp(W, sw, box);
-    const S = { x: lerp(0, sx, box), y: lerp(0, sy, box), w: lerp(W, sw, box) }; S.h = S.w * D.h / D.w; const r = 18 * box;
+    const S = { x: lerp(0, sx, box), y: lerp(0, sy, box), w: lerp(W, sw, box) }; S.h = S.w * D.h / D.w; dock.S = S; const r = 18 * box;
     c.transformOrigin = '0 0'; c.transform = `translate(${(D.x - S.x * k).toFixed(2)}px, ${(D.y - S.y * k).toFixed(2)}px) scale(${k.toFixed(5)})`;
     c.clipPath = `inset(${S.y.toFixed(1)}px ${(W - S.x - S.w).toFixed(1)}px ${(H - S.y - S.h).toFixed(1)}px ${S.x.toFixed(1)}px round ${(r / k).toFixed(2)}px)`;
     Object.assign(boxEl.style, { left: D.x + 'px', top: D.y + 'px', width: D.w + 'px', height: D.h + 'px', borderRadius: r + 'px', opacity: box });
@@ -134,7 +135,7 @@ export async function initHighlights({ progress, beats }) {
   /* Past the milestone in the last beat the zoom-out is a move of its own, not a scrub: it plays on a clock (about 1.1 s) while the page is carried
      down to where Proof's frame sits. Scrolling back up well clear of the end plays it in reverse. */
   const MILESTONE = 0.6, DOCK_MS = 1100, UNDOCK_MS = 700;
-  let dockOn = false, armed = true, boxV = 0, boxFrom = 0, boxT0 = 0, lock = 0;
+  let lastY = 0, dockOn = false, armed = true, boxV = 0, boxFrom = 0, boxT0 = 0, lock = 0;
   const endY = () => section.offsetTop + section.offsetHeight - V.H;
   const block = (e) => { if (performance.now() < lock) e.preventDefault(); };
   addEventListener('wheel', block, { passive: false }); addEventListener('touchmove', block, { passive: false });
@@ -145,7 +146,7 @@ export async function initHighlights({ progress, beats }) {
     requestAnimationFrame(step);
   };
   const setDock = (on, quiet) => {
-    if (on === dockOn) return; dockOn = on; boxFrom = boxV; boxT0 = performance.now();
+    if (on === dockOn) return; dockOn = on; if (on) dispatchEvent(new CustomEvent('drivecam:dock')); boxFrom = boxV; boxT0 = performance.now();
     if (quiet) { boxV = on ? 1 : 0; boxFrom = boxV; boxT0 = -1e9; } else if (on) carry();
   };
   const goTo = (id) => { const b = beats.findIndex((x) => x.id === id); let a = 0; for (let j = 0; j < b; j++) a += beats[j].w; window.scrollTo({ top: section.offsetTop + ((a + beats[b].w * 0.62) / total) * (section.offsetHeight - innerHeight), behavior: reduced ? 'auto' : 'smooth' }); };
@@ -364,13 +365,18 @@ export async function initHighlights({ progress, beats }) {
     // the box hands over to Proof's own frame once this section lets go (they move together from there, so the swap never jumps)
     const eY = endY(), over = scrollY - eY;
     if (id === 'see') {
-      if (t < MILESTONE - 0.08) armed = true;
+      if (t < MILESTONE - 0.08 || scrollY > lastY + 3) armed = true;   // free again once the user is clearly before the milestone, or heads back down
       if (!dockOn && armed && t > MILESTONE) setDock(true, over >= 0);          // arrived already past the end (a link, a reload): no ride
       else if (dockOn && over < -0.35 * V.H) { setDock(false); armed = false; }   // back-scrolled: stay free until the user is clearly before the milestone again
     } else { armed = true; if (dockOn) setDock(false, true); }
+    lastY = scrollY;
     boxV = lerp(boxFrom, dockOn ? 1 : 0, io3(clamp((performance.now() - boxT0) / (dockOn ? (reduced ? 1 : DOCK_MS) : UNDOCK_MS))));
     const handoff = id === 'see' && dockOn ? map(over, 4, 0.3 * V.H) : 0, box = id === 'see' || boxV > 0 ? boxV : 0;
-    shrink(box); canvas.style.opacity = 1 - handoff; boxEl.style.opacity = box * (1 - handoff); if (rail[0]) rail[0].parentElement.style.opacity = 1 - box; if (shade) shade.style.opacity = 1 - box;
+    shrink(box);
+    if (dock.S && pcv && pcv.width > 1 && boxV > 0.05) {          // as soon as it leaves full screen, the footage becomes the red-light story
+      const a = io3(map(boxV, 0.06, 0.3)), S = dock.S; ctx.save(); ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.globalAlpha = a; ctx.drawImage(pcv, S.x, S.y, S.w, S.h); ctx.restore();
+    }
+    canvas.style.opacity = 1 - handoff; boxEl.style.opacity = box * (1 - handoff); if (rail[0]) rail[0].parentElement.style.opacity = 1 - box; if (shade) shade.style.opacity = 1 - box;
     if (story) story.style.setProperty('--dock', handoff.toFixed(3));
 
     const deg = Math.round(id === 'fov' ? st.h * 2 : 156); if (numFov && deg !== lastDeg) { lastDeg = deg; numFov.textContent = deg; }

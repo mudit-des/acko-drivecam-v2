@@ -392,6 +392,8 @@ $$('.faq-list details').forEach((d) => {
   });
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) arm(); else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
   show(0);
+  // the Highlights box starts shrinking toward this frame: it turns into the first story (the red light) from its first frame
+  addEventListener('drivecam:dock', () => { show(0); scene?.restart(); scene?.force(); manual = false; arm(); });
 })();
 
 /* ═══════════════════════════ HUD clock ═══════════════════════════ */

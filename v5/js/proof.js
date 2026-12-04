@@ -55,7 +55,7 @@ export async function initProofScenes(canvas) {
   const frame = canvas.parentElement, ctx = canvas.getContext('2d');
   const V = { W: 0, H: 0, dpr: 1, s: 30, cx: 0, ey: 0 };
   let sprites = null, key = '', building = false, grain = null, vg = null;
-  let cur = 0, t0 = performance.now(), visible = false, raf = 0;
+  let cur = 0, t0 = performance.now(), visible = false, raf = 0, forced = false, ftimer = 0;
 
   const makeGrain = () => {
     const n = Math.round(160 * V.dpr), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
@@ -204,13 +204,16 @@ export async function initProofScenes(canvas) {
   };
 
   const tick = () => {
-    raf = 0; if (!visible) return;
+    raf = 0; if (!visible && !forced) return;
     const cycle = reduced ? 0.5 : (((performance.now() - t0) / 1000) / DUR) % 1;
     render(cur, reduced ? 0.62 : clamp(cycle / PLAY), cycle);
     raf = requestAnimationFrame(tick);
   };
-  const kick = () => { if (!raf && visible) raf = requestAnimationFrame(tick); };
+  const kick = () => { if (!raf && (visible || forced)) raf = requestAnimationFrame(tick); };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }, { rootMargin: '80px' }).observe(frame);
 
-  return { set(k) { cur = k; t0 = performance.now(); if (visible && reduced) { raf = 0; kick(); } }, canvas };
+  // force(): draw even while off-screen (the Highlights box borrows this canvas on its way down); restart(): play the story from its first frame
+  const force = () => { forced = true; clearTimeout(ftimer); ftimer = setTimeout(() => { forced = false; }, 2600); layout(); kick(); };
+  const restart = () => { t0 = performance.now(); };
+  return { force, restart, set(k) { cur = k; t0 = performance.now(); if (visible && reduced) { raf = 0; kick(); } }, canvas };
 }
