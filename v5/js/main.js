@@ -389,3 +389,47 @@ fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('
 initFooter();
 /* review control */
 $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HERO));
+
+/* ═══════════════════════════ the app: a finger taps through the real screens ═══════════════════════════
+   Plays only while the section is on screen. Reduced motion gets the trips screen, still. */
+(() => {
+  const root = $('#appx'); if (!root) return;
+  const scr = $('.appx-scr', root), imgs = $$('img', scr), fg = $('.appx-finger', root), rp = $('.appx-ripple', root);
+  const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), tilt = $('.appx-tilt', root);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const say = (t) => { cap.style.opacity = 0; setTimeout(() => { cap.textContent = t; cap.style.opacity = 1; }, 180); };
+  const show = (k) => {
+    imgs.forEach((im, j) => im.classList.toggle('on', j === k));
+    bars.forEach((b, j) => { b.classList.toggle('on', j === k); b.classList.toggle('done', j < k); });
+    num.textContent = String(k + 1).padStart(2, '0') + ' / 07';
+  };
+  if (reduced) { show(1); say('Browse every trip'); return; }
+
+  let run = 0;
+  const tap = async (id, x, y, label) => {
+    say(label); fg.style.opacity = 1; fg.style.left = x * scr.clientWidth + 'px'; fg.style.top = y * scr.clientHeight + 'px';
+    await wait(1000); if (id !== run) return false;
+    rp.style.left = fg.style.left; rp.style.top = fg.style.top; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
+    fg.classList.add('tap'); await wait(170); fg.classList.remove('tap'); await wait(260);
+    return id === run;
+  };
+  async function play(id) {
+    while (id === run) {
+      fg.style.transition = 'opacity .35s'; fg.style.opacity = 0; await wait(50); fg.style.left = '62%'; fg.style.top = '96%'; await wait(60); fg.style.transition = '';
+      show(0); say('Open your DriveCam'); await wait(1700); if (id !== run) return;
+      if (!await tap(id, .27, .81, 'Open all trips')) return; show(1); await wait(1500); if (id !== run) return;
+      if (!await tap(id, .42, .32, 'Pick the trip')) return; show(2); await wait(2000); if (id !== run) return;
+      if (!await tap(id, .91, .364, 'Download it')) return; show(3); await wait(1600); if (id !== run) return;
+      if (!await tap(id, .19, .847, 'Choose the length')) return; show(4); await wait(1500); if (id !== run) return;
+      if (!await tap(id, .5, .926, 'Download video')) return; fg.style.opacity = 0; show(5); say('Saving to your phone'); await wait(1800); if (id !== run) return;
+      show(6); say('Saved'); await wait(2400);
+    }
+  }
+  show(0);
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) play(++run); else { run++; fg.style.opacity = 0; } }, { threshold: 0.4 }).observe(root);
+
+  if (matchMedia('(hover: hover)').matches) {
+    root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
+    root.addEventListener('pointerleave', () => { tilt.style.transform = ''; });
+  }
+})();

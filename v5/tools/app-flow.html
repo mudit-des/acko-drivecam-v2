@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App section · tap flow</title>
+<style>
+  *{box-sizing:border-box}
+  :root { --amber:#ffb340; --ease:cubic-bezier(.22,.8,.2,1); }
+  body { margin:0; font-family:"Euclid",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; background:#0b0b0d; color:#f5f5f7; padding:28px 20px 40px; -webkit-font-smoothing:antialiased; }
+
+  /* stage */
+  .f { position:relative; max-width:1200px; margin:0 auto; aspect-ratio:16/10; border-radius:22px; overflow:hidden; background:#000; border:1px solid rgba(255,255,255,.07); perspective:1600px; isolation:isolate; }
+  .glow { position:absolute; left:50%; top:46%; width:62%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:radial-gradient(closest-side, rgba(255,179,64,.16), rgba(255,179,64,.05) 55%, transparent 75%); filter:blur(10px); z-index:0; transition:opacity .8s; }
+  .f::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(75% 85% at 50% 45%, transparent 55%, rgba(0,0,0,.55)); }
+  .floor { position:absolute; left:50%; top:90.5%; width:24%; height:3.2%; transform:translateX(-50%); border-radius:50%; background:radial-gradient(closest-side, rgba(0,0,0,.85), transparent); filter:blur(8px); z-index:1; }
+
+  /* phone */
+  .rig { position:absolute; left:50%; top:5.5%; height:83%; aspect-ratio:.492; transform:translateX(-50%); z-index:3; transform-style:preserve-3d; }
+  .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s var(--ease); }
+  .float { position:absolute; inset:0; animation:float 7s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  .ph { position:absolute; inset:0; border-radius:13.5% / 6.4%; padding:1.1%;
+        background:linear-gradient(135deg,#8d8d93 0%,#3b3b40 18%,#1d1d20 45%,#47474c 70%,#9a9aa0 100%);
+        box-shadow:0 50px 90px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05), inset 0 0 0 1px rgba(255,255,255,.22), inset 0 0 2px 2px rgba(0,0,0,.5); }
+  .bez { position:relative; width:100%; height:100%; border-radius:12.6% / 5.95%; padding:2.1%; background:#050506; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
+  .scr { position:relative; width:100%; height:100%; border-radius:10.8% / 5.1%; overflow:hidden; background:#0f0f10; }
+  .scr img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; object-position:top; opacity:0; transform:scale(1.025); filter:blur(3px); transition:opacity .6s var(--ease), transform .8s var(--ease), filter .6s var(--ease); }
+  .scr img.on { opacity:1; transform:none; filter:none; }
+  .island { position:absolute; z-index:5; left:50%; top:1.9%; width:27%; height:3.1%; transform:translateX(-50%); border-radius:99px; background:#000; box-shadow:0 0 0 .5px rgba(255,255,255,.04); }
+  .island::after { content:""; position:absolute; right:12%; top:50%; width:13%; aspect-ratio:1; transform:translateY(-50%); border-radius:50%; background:radial-gradient(circle at 35% 35%, #1b2133, #05060a 70%); }
+  .sheen { position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit; background:linear-gradient(112deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 22%, transparent 40%), linear-gradient(to bottom, rgba(255,255,255,.05), transparent 12%); mix-blend-mode:screen; }
+  .btn { position:absolute; width:.9%; border-radius:2px; background:linear-gradient(to right,#3a3a3f,#8b8b91,#3a3a3f); }
+  .btn.a { left:-.7%; top:16%; height:3.6%; } .btn.b { left:-.7%; top:22%; height:6.4%; } .btn.c { left:-.7%; top:30%; height:6.4%; } .btn.d { right:-.7%; top:25%; height:10.5%; }
+
+  /* touch */
+  .finger { position:absolute; width:14%; aspect-ratio:1; margin:-7% 0 0 -7%; border-radius:50%; z-index:6; opacity:0; pointer-events:none;
+            background:radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.22) 62%, rgba(255,255,255,.1)); border:1px solid rgba(255,255,255,.7); box-shadow:0 6px 24px rgba(0,0,0,.35); backdrop-filter:blur(2px);
+            transition:left .9s cubic-bezier(.55,0,.15,1), top .9s cubic-bezier(.55,0,.15,1), opacity .35s, transform .18s; }
+  .finger.tap { transform:scale(.72); }
+  .ripple { position:absolute; width:14%; aspect-ratio:1; margin:-7% 0 0 -7%; border-radius:50%; border:1.5px solid rgba(255,255,255,.7); z-index:6; opacity:0; pointer-events:none; }
+  .ripple.go { animation:rp .7s var(--ease); } @keyframes rp { 0%{opacity:.9; transform:scale(.6)} 100%{opacity:0; transform:scale(2.1)} }
+
+  /* copy */
+  .side { position:absolute; top:50%; transform:translateY(-50%); width:23%; z-index:4; }
+  .side.l { left:6.5%; } .side.r { right:6.5%; text-align:right; }
+  .side em { display:block; font-style:normal; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--amber); margin-bottom:14px; }
+  .side b { display:block; font-size:clamp(20px,2.7vw,40px); font-weight:600; letter-spacing:-.035em; line-height:1.04; margin-bottom:12px; }
+  .side span { font-size:clamp(12px,1.05vw,15px); color:rgba(245,245,247,.52); line-height:1.5; display:block; }
+  .side.r b { font-size:clamp(20px,2.7vw,40px); }
+
+  /* caption + progress */
+  .hud { position:absolute; left:50%; bottom:3.4%; transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:10px; padding:8px 16px 8px 12px; border-radius:99px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:rgba(245,245,247,.85); white-space:nowrap; }
+  .hud i { width:6px; height:6px; border-radius:50%; background:var(--amber); box-shadow:0 0 10px rgba(255,179,64,.8); }
+  .hud span { transition:opacity .3s; }
+  .hud small { color:rgba(245,245,247,.4); font-size:11px; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+  .bar { position:absolute; left:6.5%; bottom:5.2%; z-index:4; display:flex; gap:6px; }
+  .bar b { width:16px; height:2px; border-radius:2px; background:rgba(255,255,255,.16); overflow:hidden; position:relative; transition:width .5s var(--ease); }
+  .bar b::after { content:""; position:absolute; inset:0; background:#fff; transform:scaleX(0); transform-origin:left; transition:transform .5s var(--ease); }
+  .bar b.done::after { transform:none; opacity:.55; } .bar b.on { width:30px; } .bar b.on::after { transform:none; opacity:1; }
+  .note { max-width:1200px; margin:14px auto 0; color:rgba(245,245,247,.5); font-size:13px; line-height:1.5; }
+  @media (prefers-reduced-motion:reduce){ .float{animation:none} }
+</style></head>
+<body>
+  <div class="f" id="f">
+    <div class="glow"></div>
+    <div class="side l"><em>The app</em><b>Find it.<br>Clip it.<br>Keep it.</b><span>Every trip, tagged and timed.</span></div>
+    <div class="side r"><em>Offline</em><b>No internet<br>needed.</b><span>The app talks to the camera over its own Wi‑Fi.</span></div>
+
+    <div class="rig" id="rig"><div class="tilt" id="tilt"><div class="float">
+      <div class="ph">
+        <i class="btn a"></i><i class="btn b"></i><i class="btn c"></i><i class="btn d"></i>
+        <div class="bez"><div class="scr" id="scr">
+          <img src="../assets/app/01-home.webp" alt=""><img src="../assets/app/02-trips.webp" alt=""><img src="../assets/app/03-player.webp" alt=""><img src="../assets/app/04-trim.webp" alt=""><img src="../assets/app/05-trim-5min.webp" alt=""><img src="../assets/app/06-downloading.webp" alt=""><img src="../assets/app/07-saved.webp" alt="">
+          <div class="island"></div><div class="sheen"></div>
+          <div class="ripple" id="rp"></div><div class="finger" id="fg"></div>
+        </div></div>
+      </div>
+    </div></div></div>
+    <div class="floor"></div>
+
+    <div class="bar" id="bar"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="hud"><i></i><span id="cap"></span><small id="num">01 / 07</small></div>
+  </div>
+  <p class="note">Status bars removed from every screen (cropped in the files, not hidden with CSS). Move the mouse over the stage for a slight tilt.</p>
+<script>
+const f = document.getElementById('f'), scr = document.getElementById('scr'), imgs = [...scr.querySelectorAll('img')], fg = document.getElementById('fg'), rp = document.getElementById('rp'), cap = document.getElementById('cap'), num = document.getElementById('num'), bars = [...document.querySelectorAll('#bar b')], tilt = document.getElementById('tilt');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const say = t => { cap.style.opacity = 0; setTimeout(() => { cap.textContent = t; cap.style.opacity = 1; }, 180); };
+const show = k => { imgs.forEach((im, j) => im.classList.toggle('on', j === k)); bars.forEach((b, j) => { b.classList.toggle('on', j === k); b.classList.toggle('done', j < k); }); num.textContent = String(k + 1).padStart(2, '0') + ' / 07'; };
+const tap = async (x, y, label) => {
+  say(label); fg.style.opacity = 1; fg.style.left = x * scr.clientWidth + 'px'; fg.style.top = y * scr.clientHeight + 'px';
+  await wait(1000);
+  rp.style.left = fg.style.left; rp.style.top = fg.style.top; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
+  fg.classList.add('tap'); await wait(170); fg.classList.remove('tap'); await wait(260);
+};
+(async function loop() {
+  for (;;) {
+    fg.style.transition = 'opacity .35s'; fg.style.opacity = 0; await wait(50); fg.style.left = '62%'; fg.style.top = '96%'; await wait(60); fg.style.transition = '';
+    show(0); say('Open your DriveCam'); await wait(1700);
+    await tap(.27, .81, 'Open all trips'); show(1); await wait(1500);
+    await tap(.42, .32, 'Pick the trip'); show(2); await wait(2000);
+    await tap(.91, .364, 'Download it'); show(3); await wait(1600);
+    await tap(.19, .847, 'Choose the length'); show(4); await wait(1500);
+    await tap(.5, .926, 'Download video'); fg.style.opacity = 0; show(5); say('Saving to your phone'); await wait(1800);
+    show(6); say('Saved'); await wait(2400);
+  }
+})();
+// subtle pointer tilt
+f.addEventListener('pointermove', e => { const r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
+f.addEventListener('pointerleave', () => tilt.style.transform = '');
+</script></body></html>

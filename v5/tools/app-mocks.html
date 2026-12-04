@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App section · options</title>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  body { font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; margin:0; background:#0b0b0d; color:#f5f5f7; padding:40px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.02em; }
+  .lead { color:rgba(245,245,247,.55); margin:0 0 32px; font-size:15px; max-width:760px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr)); gap:22px; max-width:1360px; margin:0 auto; }
+  .opt .cap { font-size:13px; color:rgba(245,245,247,.7); margin:10px 2px 0; line-height:1.45; }
+  .opt .cap b { color:#f5f5f7; font-weight:600; }
+  .f { position:relative; aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:radial-gradient(45% 60% at 50% 50%, #17171a 0%, #000 78%); border:1px solid rgba(255,255,255,.08); }
+
+  /* phone */
+  .ph { position:absolute; aspect-ratio:9/19; height:84%; border-radius:34px; background:#111; padding:7px; box-shadow:0 0 0 1.5px #3a3a3f, 0 40px 80px rgba(0,0,0,.7); }
+  .ph::before { content:""; position:absolute; top:14px; left:50%; width:30%; height:14px; border-radius:9px; background:#000; transform:translateX(-50%); z-index:5; }
+  .scr { position:relative; width:100%; height:100%; border-radius:28px; overflow:hidden; background:#0f0f10; }
+  .s { position:absolute; inset:0; padding:44px 14px 14px; opacity:0; transform:translateY(14px); transition:opacity .5s, transform .5s; display:flex; flex-direction:column; gap:10px; }
+  .s.on { opacity:1; transform:none; }
+  .s h4 { margin:0; font-size:15px; letter-spacing:-.01em; }
+  .s small { color:rgba(245,245,247,.5); font-size:10.5px; }
+  /* connect */
+  .conn { flex:1; display:grid; place-items:center; position:relative; }
+  .conn i { position:absolute; border-radius:50%; border:1px solid rgba(255,179,64,.5); width:40px; height:40px; animation:rg 2.2s ease-out infinite; }
+  .conn i:nth-child(2){ animation-delay:.7s } .conn i:nth-child(3){ animation-delay:1.4s }
+  @keyframes rg { 0%{transform:scale(.6);opacity:.9} 100%{transform:scale(3.4);opacity:0} }
+  .conn b { width:40px; height:40px; border-radius:50%; background:var(--amber); display:grid; place-items:center; color:#000; font-size:18px; position:relative; z-index:1 }
+  .pill { align-self:flex-start; font-size:10px; padding:4px 9px; border-radius:99px; background:rgba(255,179,64,.14); color:var(--amber); }
+  /* list */
+  .clip { display:flex; gap:9px; align-items:center; padding:7px; border-radius:12px; background:#1a1a1c; border:1px solid transparent; }
+  .clip.hot { border-color:rgba(255,179,64,.6); }
+  .th { width:54px; height:38px; border-radius:7px; background:linear-gradient(135deg,#2c2f36,#14161a); flex:none; position:relative; }
+  .th::after { content:"▶"; position:absolute; inset:0; display:grid; place-items:center; font-size:9px; color:rgba(255,255,255,.7); }
+  .clip div { font-size:11px; line-height:1.3 } .clip div em { font-style:normal; color:rgba(245,245,247,.45); display:block; font-size:10px }
+  .tag { margin-left:auto; font-size:9px; padding:2px 6px; border-radius:6px; background:rgba(255,69,58,.18); color:#ff6a60; }
+  /* player */
+  .vid { aspect-ratio:4/3; border-radius:12px; background:linear-gradient(160deg,#2a2d34,#0d0e10); position:relative; }
+  .vid::after { content:""; position:absolute; left:0; right:0; bottom:0; height:44%; background:linear-gradient(transparent,rgba(0,0,0,.6)); border-radius:0 0 12px 12px; }
+  .trim { position:relative; height:34px; border-radius:8px; background:#1a1a1c; overflow:hidden; }
+  .trim .sel { position:absolute; top:0; bottom:0; left:22%; right:30%; border:2px solid var(--amber); border-radius:8px; background:rgba(255,179,64,.12); animation:trimA 3s ease-in-out infinite alternate; }
+  @keyframes trimA { from{left:10%; right:55%} to{left:24%; right:26%} }
+  .btn { margin-top:auto; text-align:center; padding:11px; border-radius:12px; background:var(--amber); color:#000; font-weight:600; font-size:12px; position:relative; }
+  .btn.press { animation:pr .5s; } @keyframes pr { 40%{transform:scale(.95);filter:brightness(.8)} }
+  /* saved */
+  .ok { flex:1; display:grid; place-items:center; text-align:center; gap:8px; align-content:center; }
+  .ok b { width:54px; height:54px; border-radius:50%; background:var(--amber); color:#000; display:grid; place-items:center; font-size:26px; transform:scale(.4); transition:transform .5s cubic-bezier(.2,1.4,.4,1); }
+  .s.on .ok b { transform:none; }
+
+  /* option 1 layout */
+  .o1 .ph { right:14%; top:8%; }
+  .o1 .copy { position:absolute; left:8%; top:50%; transform:translateY(-50%); width:40%; }
+  .o1 .copy em { font-style:normal; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--amber); }
+  .o1 .copy h3 { font-size:clamp(26px,3.2vw,44px); margin:10px 0 8px; letter-spacing:-.03em; line-height:1.05; transition:opacity .4s; }
+  .o1 .copy p { margin:0; color:rgba(245,245,247,.6); font-size:14px; transition:opacity .4s; }
+  .o1 .dots { display:flex; gap:7px; margin-top:22px; } .o1 .dots i { width:22px; height:3px; border-radius:2px; background:rgba(255,255,255,.18); transition:.4s } .o1 .dots i.on { background:#fff; width:36px; }
+  /* option 3 layout */
+  .o3 .ph { height:76%; left:50%; top:6%; transform:translateX(-50%); }
+  .o3 .cap2 { position:absolute; left:50%; bottom:3.5%; transform:translateX(-50%); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:rgba(245,245,247,.7); transition:opacity .3s; white-space:nowrap; }
+  .finger { position:absolute; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.35); border:1.5px solid rgba(255,255,255,.8); z-index:6; transition:left .7s cubic-bezier(.5,0,.2,1), top .7s cubic-bezier(.5,0,.2,1), transform .15s; margin:-17px 0 0 -17px; pointer-events:none; }
+  .finger.tap { transform:scale(.7); background:rgba(255,255,255,.6); }
+  .side { position:absolute; top:50%; transform:translateY(-50%); font-size:13px; color:rgba(245,245,247,.6); width:22%; line-height:1.4; }
+  .side.l { left:6%; } .side.r { right:6%; text-align:right; }
+  .side b { display:block; color:#fff; font-size:20px; letter-spacing:-.02em; margin-bottom:4px; }
+</style></head>
+<body>
+  <h1>App section · two options</h1>
+  <p class="lead">Both auto-play here. In the real page, option 1 is driven by scroll (the section pins, the phone changes state as you scroll). Screens are drawn placeholders, not your mock-ups, so swap in your own images later.</p>
+  <div class="grid">
+
+    <div class="opt"><div class="f o1" id="o1">
+      <div class="copy"><em>The app</em><h3 id="t1"></h3><p id="d1"></p><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div></div>
+      <div class="ph"><div class="scr">
+        <div class="s"><h4>Dashcam</h4><small>Camera Wi‑Fi</small><div class="conn"><i></i><i></i><i></i><b>⌁</b></div><span class="pill">Connected · no internet</span></div>
+        <div class="s"><h4>Clips</h4><small>Today</small>
+          <div class="clip"><span class="th"></span><div>08:42 · MG Rd<em>0:30</em></div></div>
+          <div class="clip hot"><span class="th"></span><div>08:51 · Hard brake<em>0:30</em></div><span class="tag">Event</span></div>
+          <div class="clip"><span class="th"></span><div>09:10 · Silk Board<em>0:30</em></div></div>
+          <div class="clip"><span class="th"></span><div>09:32 · Parked<em>0:30</em></div></div></div>
+        <div class="s"><h4>Trim clip</h4><div class="vid"></div><div class="trim"><div class="sel"></div></div><small>Drag the handles</small><div class="btn">Save clip</div></div>
+        <div class="s"><div class="ok"><b>✓</b><h4>Saved to phone</h4><small>Ready to share</small></div></div>
+      </div></div>
+    </div><p class="cap"><b>1 · Pinned phone.</b> One phone, one big line on the left. Scrolling steps it through connect, find, clip, keep. Lowest effort for the visitor, and it matches Highlights and Proof.</p></div>
+
+    <div class="opt"><div class="f o3" id="o3">
+      <div class="side l"><b>Tap the moment.</b>Every clip is already tagged.</div>
+      <div class="side r"><b>Done in 3 taps.</b>No signup. No internet.</div>
+      <div class="ph"><div class="scr">
+        <div class="s"><h4>Clips</h4><small>Today</small>
+          <div class="clip"><span class="th"></span><div>08:42 · MG Rd<em>0:30</em></div></div>
+          <div class="clip" id="c3"><span class="th"></span><div>08:51 · Hard brake<em>0:30</em></div><span class="tag">Event</span></div>
+          <div class="clip"><span class="th"></span><div>09:10 · Silk Board<em>0:30</em></div></div></div>
+        <div class="s"><h4>Trim clip</h4><div class="vid"></div><div class="trim"><div class="sel"></div></div><small>Drag the handles</small><div class="btn" id="b3">Download</div></div>
+        <div class="s"><div class="ok"><b>✓</b><h4>Saved</h4><small>In your gallery</small></div></div>
+      </div></div>
+      <div class="finger" id="fg" style="left:70%;top:90%"></div>
+      <div class="cap2" id="cp3"></div>
+    </div><p class="cap"><b>3 · Tap flow.</b> A finger actually performs the task on a looping phone. Plays on its own, no scroll tie-in, so it can sit inside any section. More literal, a bit busier.</p></div>
+
+  </div>
+<script>
+const $ = (s, r = document) => [...r.querySelectorAll(s)];
+// option 1
+const steps1 = [['Connect.','No internet needed.'],['Find the moment.','Hard brakes are tagged for you.'],['Clip it.','Trim to exactly what matters.'],['Keep it.','Saved straight to your phone.']];
+const sc1 = $('.s', document.getElementById('o1')), dots = $('#dots i'), t1 = document.getElementById('t1'), d1 = document.getElementById('d1');
+let i1 = 0;
+function show1() { sc1.forEach((s, k) => s.classList.toggle('on', k === i1)); dots.forEach((d, k) => d.classList.toggle('on', k === i1)); t1.style.opacity = d1.style.opacity = 0; setTimeout(() => { t1.textContent = steps1[i1][0]; d1.textContent = steps1[i1][1]; t1.style.opacity = d1.style.opacity = 1; }, 250); i1 = (i1 + 1) % 4; }
+show1(); setInterval(show1, 2800);
+// option 3
+const f = document.getElementById('o3'), sc3 = $('.s', f), fg = document.getElementById('fg'), cp = document.getElementById('cp3');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const center = el => { const a = f.getBoundingClientRect(), b = el.getBoundingClientRect(); return [b.left - a.left + b.width / 2, b.top - a.top + b.height / 2]; };
+const go = async (el, label) => { cp.style.opacity = 0; const [x, y] = center(el); fg.style.left = x + 'px'; fg.style.top = y + 'px'; await wait(800); cp.textContent = label; cp.style.opacity = 1; fg.classList.add('tap'); await wait(180); fg.classList.remove('tap'); };
+(async function loop() {
+  for (;;) {
+    sc3.forEach((s, k) => s.classList.toggle('on', k === 0)); await wait(500);
+    await go(document.getElementById('c3'), 'Tap the clip'); await wait(300);
+    sc3.forEach((s, k) => s.classList.toggle('on', k === 1)); await wait(1800);
+    const b = document.getElementById('b3'); await go(b, 'Download'); b.classList.add('press'); await wait(400); b.classList.remove('press');
+    sc3.forEach((s, k) => s.classList.toggle('on', k === 2)); cp.textContent = 'Saved'; await wait(2200);
+    fg.style.left = '70%'; fg.style.top = '90%'; await wait(900);
+  }
+})();
+</script></body></html>

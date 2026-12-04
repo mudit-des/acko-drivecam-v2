@@ -1236,3 +1236,57 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .hx2 { position: relative; }
 .hx2::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: min(60vh, 560px); z-index: 6; pointer-events: none;
   background: linear-gradient(#000 0%, rgba(0,0,0,.92) 14%, rgba(0,0,0,.72) 32%, rgba(0,0,0,.42) 54%, rgba(0,0,0,.16) 78%, rgba(0,0,0,0) 100%); }
+
+/* ==========================================================================
+   The app — a finger taps through the real screens on a phone
+   ========================================================================== */
+.appx { background: #000; padding-bottom: clamp(56px, 8vw, 110px); }
+.appx-stage { --amber: #ffb340; position: relative; width: min(1280px, 100% - var(--gutter) * 2); margin: 40px auto 0; aspect-ratio: 16 / 10; max-height: max(560px, 80svh); border-radius: 28px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,.07); perspective: 1600px; isolation: isolate; container-type: inline-size; }
+.appx-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(75% 85% at 50% 45%, transparent 55%, rgba(0,0,0,.55)); }
+.appx-glow { position: absolute; left: 50%; top: 46%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,179,64,.16), rgba(255,179,64,.05) 55%, transparent 75%); filter: blur(10px); }
+.appx-floor { position: absolute; left: 50%; top: 90.5%; width: 24%; height: 3.2%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.85), transparent); filter: blur(8px); z-index: 1; }
+.appx-rig { position: absolute; left: 50%; top: 5.5%; height: 83%; aspect-ratio: .492; transform: translateX(-50%); z-index: 3; transform-style: preserve-3d; }
+.appx-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s var(--ease); }
+.appx-float { position: absolute; inset: 0; animation: appx-float 7s ease-in-out infinite; }
+@keyframes appx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.appx-ph { position: absolute; inset: 0; border-radius: 13.5% / 6.4%; padding: 1.1%; background: linear-gradient(135deg, #8d8d93 0%, #3b3b40 18%, #1d1d20 45%, #47474c 70%, #9a9aa0 100%); box-shadow: 0 50px 90px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05), inset 0 0 0 1px rgba(255,255,255,.22), inset 0 0 2px 2px rgba(0,0,0,.5); }
+.appx-bez { position: relative; width: 100%; height: 100%; border-radius: 12.6% / 5.95%; padding: 2.1%; background: #050506; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.appx-scr { position: relative; width: 100%; height: 100%; border-radius: 10.8% / 5.1%; overflow: hidden; background: #0f0f10; }
+.appx-scr img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: top; opacity: 0; transform: scale(1.025); filter: blur(3px); transition: opacity .6s var(--ease), transform .8s var(--ease), filter .6s var(--ease); }
+.appx-scr img.on { opacity: 1; transform: none; filter: none; }
+.appx-island { position: absolute; z-index: 5; left: 50%; top: 1.9%; width: 27%; height: 3.1%; transform: translateX(-50%); border-radius: 99px; background: #000; }
+.appx-island::after { content: ""; position: absolute; right: 12%; top: 50%; width: 13%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #1b2133, #05060a 70%); }
+.appx-sheen { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; background: linear-gradient(112deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 22%, transparent 40%), linear-gradient(to bottom, rgba(255,255,255,.05), transparent 12%); mix-blend-mode: screen; }
+.appx-btn { position: absolute; width: .9%; border-radius: 2px; background: linear-gradient(to right, #3a3a3f, #8b8b91, #3a3a3f); }
+.appx-btn.a { left: -.7%; top: 16%; height: 3.6%; } .appx-btn.b { left: -.7%; top: 22%; height: 6.4%; } .appx-btn.c { left: -.7%; top: 30%; height: 6.4%; } .appx-btn.d { right: -.7%; top: 25%; height: 10.5%; }
+.appx-finger { position: absolute; width: 14%; aspect-ratio: 1; margin: -7% 0 0 -7%; border-radius: 50%; z-index: 6; opacity: 0; pointer-events: none; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.22) 62%, rgba(255,255,255,.1)); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(0,0,0,.35); transition: left .9s cubic-bezier(.55,0,.15,1), top .9s cubic-bezier(.55,0,.15,1), opacity .35s, transform .18s; }
+.appx-finger.tap { transform: scale(.72); }
+.appx-ripple { position: absolute; width: 14%; aspect-ratio: 1; margin: -7% 0 0 -7%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7); z-index: 6; opacity: 0; pointer-events: none; }
+.appx-ripple.go { animation: appx-rp .7s var(--ease); }
+@keyframes appx-rp { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.1); } }
+.appx-side { position: absolute; top: 50%; transform: translateY(-50%); width: 23%; z-index: 4; }
+.appx-l { left: 6.5%; } .appx-r { right: 6.5%; text-align: right; }
+.appx-side em { display: block; font-style: normal; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+.appx-side b { display: block; font-size: clamp(20px, 3.1cqw, 40px); font-weight: 600; letter-spacing: -.035em; line-height: 1.06; margin-bottom: 12px; }
+.appx-side span { display: block; font-size: clamp(12px, 1.2cqw, 15px); color: rgba(245,245,247,.55); line-height: 1.5; }
+.appx-hud { position: absolute; left: 50%; bottom: 3.4%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: rgba(245,245,247,.85); white-space: nowrap; }
+.appx-hud i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px rgba(255,179,64,.8); }
+.appx-cap { transition: opacity .3s; }
+.appx-hud small { color: rgba(245,245,247,.4); font-size: 11px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.appx-bar { position: absolute; left: 6.5%; bottom: 5.2%; z-index: 4; display: flex; gap: 6px; }
+.appx-bar b { width: 16px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; position: relative; transition: width .5s var(--ease); }
+.appx-bar b::after { content: ""; position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
+.appx-bar b.done::after { transform: none; opacity: .55; } .appx-bar b.on { width: 30px; } .appx-bar b.on::after { transform: none; opacity: 1; }
+
+/* phones: the phone first, the two lines beneath it */
+@media (max-width: 760px) {
+  .appx-stage { aspect-ratio: auto; max-height: none; height: auto; padding: 28px 0 24px; display: grid; justify-items: center; gap: 22px; border-radius: 22px; }
+  .appx-rig { position: relative; left: auto; top: auto; transform: none; height: min(62svh, 520px); order: 1; }
+  .appx-side { position: relative; top: auto; transform: none; width: auto; left: auto; right: auto; text-align: center; padding: 0 22px; order: 2; }
+  .appx-r { order: 3; }
+  .appx-side b { font-size: 24px; }
+  .appx-side span { font-size: 14px; }
+  .appx-hud { position: relative; left: auto; bottom: auto; transform: none; order: 0; }
+  .appx-bar, .appx-floor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .appx-float { animation: none; } .appx-scr img, .appx-finger { transition: none; } }
