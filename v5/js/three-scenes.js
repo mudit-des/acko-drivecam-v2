@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Stage, damp, clamp, lerp, map, reduced, haze } from './scene.js';
 import { loadModel, Product, MM, A } from './product.js';
-import { macroState, heroState, foldState, irisState, ease, bezier } from './main.js';
+import { macroState, heroState, zoomState, foldState, irisState, ease, bezier } from './main.js';
 
 const settle = bezier(0.16, 1, 0.3, 1);          // long, soft landing
 const inOut = ease.inOutCubic;
@@ -25,7 +25,7 @@ if (HERO === 'v2') {
   const product = new Product(geo, { stand: false });
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
   const dust = haze(reduced ? 0 : 280); stage.scene.add(dust);
-  const cur = { y: -3, z: -0.6, rx: -1.25, ry: 0.5 };
+  const cur = { y: -3, z: -0.6, rx: -1.25, ry: 0.5 }, zz = { v: null };
   let first = true;
 
   stage.onTick = (t, dt) => {
@@ -43,10 +43,17 @@ if (HERO === 'v2') {
     if (first) { Object.assign(cur, target); first = false; }
     for (const k in cur) cur[k] = damp(cur[k], target[k], 9, dt);
 
+    // then the push: face the lens, move in, and go through the opening (the page goes black as it fills the screen)
+    const zp = reduced ? 0 : zoomState.p, k1 = inOut(map(zp, 0, 0.55)), k2 = inOut(map(zp, 0.55, 0.96)), calm = 1 - k1;
+    const tan = Math.tan((stage.camera.fov * Math.PI) / 360), fill = clamp(stage.camera.aspect, 0.72, 1);
+    const closeD = (A.barrelR * MM) / (0.9 * tan * fill), front = A.lensTip * MM;
+    const bore = A.bore.r * 0.97 * MM, boreZ = A.bore.front * MM, flyD = bore / (tan * Math.hypot(stage.camera.aspect, 1) * 1.1);
+    const zt = lerp(lerp(stage.fitDistance, front + closeD * (1 - 0.1 * k1), k1), boreZ + flyD, k2);
+    zz.v = zz.v == null ? zt : damp(zz.v, zt, 9, dt);
     const idle = reduced ? 0 : 1;
-    pivot.position.set(0, cur.y + Math.sin(t * 0.8) * 0.016 * idle * mPos, cur.z);
-    pivot.rotation.set(cur.rx + Math.sin(t * 0.55) * 0.01 * idle, cur.ry + Math.sin(t * 0.4) * 0.028 * idle * mPos, 0);
-    stage.camera.position.set(0, 0, stage.fitDistance);
+    pivot.position.set(0, lerp(cur.y, 0, k1) + Math.sin(t * 0.8) * 0.016 * idle * mPos * calm, lerp(cur.z, 0, k1));
+    pivot.rotation.set(lerp(cur.rx, 0, k1) + Math.sin(t * 0.55) * 0.01 * idle * calm, lerp(cur.ry, 0, k1) + Math.sin(t * 0.4) * 0.028 * idle * mPos * calm, 0);
+    stage.camera.position.set(0, 0, zz.v);
 
     // brightest while the lens faces the beam; eases off as the camera turns to you
     stage.lights.spot.intensity = lerp(150, 110, mRot) * (0.4 + 0.6 * load);
@@ -124,14 +131,26 @@ if (HERO === '2') {
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
   const aim = { x: 0, y: 0 }, cur = { rx: 0.5, ry: -2.4, y: -1.2 }, t0 = performance.now();
   addEventListener('pointermove', (e) => { aim.x = (e.clientX / innerWidth - 0.5) * 2; aim.y = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
-  const place = (w, h) => { if (w > 900) stage.camera.setViewOffset(w, h, -w * 0.2, 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
-  stage.onResize = place; place(stage.w, stage.h);
+  let offK = -1, standK = -1;
+  const place = (w, h, k = 0) => { if (w > 900) stage.camera.setViewOffset(w, h, -w * 0.2 * (1 - k), 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
+  stage.onResize = (w, h) => place(w, h, Math.max(0, offK)); place(stage.w, stage.h);
+  const z = { v: null };
   stage.onTick = (t, dt) => {
     const wide = stage.w > 900, intro = reduced ? 1 : settle(clamp((performance.now() - t0) / 2600));
-    const target = { rx: 0.12 + aim.y * 0.1, ry: lerp(-2.4, -0.5, intro) + aim.x * 0.22 + Math.sin(t * 0.4) * 0.03, y: (wide ? -0.36 : -1.5) - (1 - intro) * 0.5 };
-    for (const k in cur) cur[k] = damp(cur[k], target[k], 4.2, dt);
-    pivot.rotation.set(cur.rx, cur.ry, 0); pivot.position.set(0, cur.y + Math.sin(t * 0.8) * 0.012, 0);
-    stage.camera.position.z = stage.fitDistance;
+    // scrolling off the first fold: turn to face the lens, push in, then through the bore (the page goes black as it opens)
+    const zp = reduced ? 0 : zoomState.p, k1 = inOut(map(zp, 0.04, 0.62)), k2 = inOut(map(zp, 0.62, 0.98)), calm = 1 - k1;
+    const tan = Math.tan((stage.camera.fov * Math.PI) / 360), fill = clamp(stage.camera.aspect, 0.72, 1);
+    const closeD = (A.barrelR * MM) / (0.9 * tan * fill), front = A.lensTip * MM;
+    const bore = A.bore.r * 0.97 * MM, boreZ = A.bore.front * MM, flyD = bore / (tan * Math.hypot(stage.camera.aspect, 1) * 1.1);
+    const baseY = (wide ? -0.36 : -1.5) - (1 - intro) * 0.5;
+    const target = { rx: lerp(0.12 + aim.y * 0.1 * calm, 0, k1), ry: lerp(lerp(-2.4, -0.5, intro) + aim.x * 0.22 * calm + Math.sin(t * 0.4) * 0.03 * calm, 0, k1), y: lerp(baseY, 0, k1) };
+    for (const k in cur) cur[k] = damp(cur[k], target[k], 4.2 + 5 * k1, dt);
+    const zt = lerp(lerp(stage.fitDistance, front + closeD * (1 - 0.1 * k1), k1), boreZ + flyD, k2);
+    z.v = z.v == null ? zt : damp(z.v, zt, 9, dt);
+    pivot.rotation.set(cur.rx, cur.ry, 0); pivot.position.set(0, cur.y + Math.sin(t * 0.8) * 0.012 * calm, 0);
+    stage.camera.position.z = z.v;
+    if (Math.abs(k1 - offK) > 0.002) { offK = k1; place(stage.w, stage.h, k1); }
+    const sk = Math.round(clamp(1 - k1 * 2.5) * 50) / 50; if (sk !== standK) { standK = sk; product.setStand(sk); }
     product.update(t);
   };
 }

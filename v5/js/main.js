@@ -33,6 +33,7 @@ export const ease = {
 
 /* shared state read by the 3D scenes and the story */
 export const macroState = { p: 0 };
+export const zoomState = { p: 0 };                        // the first fold's zoom into the lens, 0…1 (pinned hero, version 2)
 export const heroState = { p: 0, loadedAt: Infinity };   // v2's pinned first fold
 export const foldState = { p: 0 };
 export const irisState = { p: 0 };                        // the fly through the lens into the road stories, 0…1                        // how far the first fold has scrolled away, 0…1
@@ -52,7 +53,7 @@ const S = { y: scrollY, last: -1 };
 const el = {
   hx: $('#highlights'),
   duo: $('[data-duo]'), localnav: $('.localnav'), fold: $('.fold-switch'),
-  hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
+  h2: HERO === '2' ? $('#hero-track') : null, h2s: $('#hero-track .hero2'), hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
 };
 
 // the ambassadors fade in when they come into view (set up first, so a later error can never leave them hidden)
@@ -61,7 +62,7 @@ if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.d
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
-  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
+  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, h2: el.h2 ? box(el.h2) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
   S.last = -1;
 }
 const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
@@ -71,14 +72,22 @@ function render(y) {
   hxState.p = clamp((y - L.hx.top) / Math.max(1, L.hx.h - L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const hp = pin(L.hero, y); heroState.p = hp;
+    const raw = pin(L.hero, y), hp = clamp(raw / 0.62), zp = map(raw, 0.62, 1);   // the rise and turn, then the push into the lens
+    heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
-    el.heroSticky.style.setProperty('--beam', (1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))).toFixed(4));
-    el.heroSticky.style.setProperty('--floor', ease.apple(map(hp, 0.5, 0.9)).toFixed(4));
+    el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
+    el.heroSticky.style.setProperty('--floor', (ease.apple(map(hp, 0.5, 0.9)) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
+    el.heroSticky.style.setProperty('--zq', map(zp, 0, 0.12).toFixed(4));
+    el.heroSticky.style.setProperty('--zb', ease.apple(map(zp, 0.9, 1)).toFixed(4));
     if (el.heroEnd) { const endOn = el.heroEnd.classList.contains('on'); if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on'); }
   }
+  if (L.h2 && !reduced) {                                  // the zoom into the lens: copy leaves first, black arrives last
+    const zp = pin(L.h2, y); zoomState.p = zp;
+    el.h2s.style.setProperty('--zc', map(zp, 0.02, 0.2).toFixed(4));
+    el.h2s.style.setProperty('--zb', ease.apple(map(zp, 0.9, 1)).toFixed(4));
+  }
   const gone = clamp(y / L.vh); if (gone !== foldState.p) { foldState.p = gone; el.foldSec?.style.setProperty('--fp', gone.toFixed(4)); }
-  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.vh * 0.7;
+  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.h2 ? L.h2.top + L.h2.h - L.vh * 0.6 : L.vh * 0.7;
   el.localnav.classList.toggle('show', y > foldEnd);
   if (el.fold) el.fold.classList.toggle('away', y > foldEnd - L.vh * 0.1);
 
@@ -103,7 +112,7 @@ addEventListener('resize', measure);
 new ResizeObserver(measure).observe(document.body);
 
 /* page-load choreography */
-const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); };
+const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); setTimeout(() => { el.h2s?.classList.add('live'); el.heroSticky?.classList.add('live'); }, 2800); };
 const fontsReady = Promise.race([Promise.all([document.fonts?.load?.('600 20px Euclid'), document.fonts?.load?.('400 20px Euclid'), document.fonts?.ready]).catch(() => {}), new Promise((r) => setTimeout(r, 1400))]);
 fontsReady.then(() => requestAnimationFrame(markLoaded));
 

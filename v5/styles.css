@@ -199,7 +199,9 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .loaded .hero2-copy > :nth-child(4), .loaded .hx-intro > :nth-child(4) { transition-delay: .7s; }
 .loaded .hero2-specs { transition-delay: .9s; }
 
-.hero2 { display: none; position: relative; height: 100vh; height: 100svh; min-height: 640px; overflow: hidden; background: radial-gradient(58% 72% at 70% 46%, #1b1b1e 0%, #0b0b0c 56%, #000 100%); --pad: max(var(--gutter), calc((100% - 1200px) / 2)); }
+.hero2-track { display: none; height: 340svh; }
+[data-hero="2"] .hero2-track { display: block; }
+.hero2 { display: none; position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 640px; overflow: hidden; background: radial-gradient(58% 72% at 70% 46%, #1b1b1e 0%, #0b0b0c 56%, #000 100%); --pad: max(var(--gutter), calc((100% - 1200px) / 2)); }
 [data-hero="2"] .hero2 { display: block; }
 .hero2-type { position: absolute; left: 50%; top: 50%; transform: translate(-24%, -56%); font-size: clamp(120px, 24vw, 400px); font-weight: 600; letter-spacing: -0.06em; line-height: .8; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.075); white-space: nowrap; pointer-events: none; user-select: none; }
 .hero2-copy { position: absolute; left: var(--pad); top: 50%; transform: translateY(-54%); max-width: 600px; z-index: 2; }
@@ -894,7 +896,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 [data-hero="v2"] [data-fold="v2"], [data-hero="a"] [data-fold="a"], [data-hero="b"] [data-fold="b"], [data-hero="c"] [data-fold="c"] { display: block; }
 
 /* ── v2: the original (copied from v2/styles.css) ── */
-.hero { height: 320vh; position: relative; background: var(--black); }
+.hero { height: 480vh; position: relative; background: var(--black); }
 .hero-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 
 /* volumetric beam: three soft layers, no hard edges */
@@ -1290,3 +1292,12 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   .appx-bar, .appx-floor { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .appx-float { animation: none; } .appx-scr img, .appx-finger { transition: none; } }
+
+/* first fold → highlights: the copy leaves, the camera turns to face you and pushes through its lens (js/three-scenes.js) */
+.hero2-type { opacity: calc(1 - var(--zc, 0)); }
+.hero2-copy { opacity: calc(1 - var(--zc, 0) * 1.6); }
+.hero2.live .hero2-specs { opacity: calc(1 - var(--zc, 0) * 2); transition: transform .9s cubic-bezier(0.35, 0.2, 0.5, 1); }
+.hero2::after { content: ""; position: absolute; inset: 0; z-index: 5; background: #000; opacity: var(--zb, 0); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .hero2-track { height: auto; } }
+.hero-sticky::after { content: ""; position: absolute; inset: 0; z-index: 6; background: #000; opacity: var(--zb, 0); pointer-events: none; }
+.hero-sticky.live .scroll-cue { opacity: calc(1 - var(--zq, 0)); transition: none; }
