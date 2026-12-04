@@ -896,7 +896,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 [data-hero="v2"] [data-fold="v2"], [data-hero="a"] [data-fold="a"], [data-hero="b"] [data-fold="b"], [data-hero="c"] [data-fold="c"] { display: block; }
 
 /* ── v2: the original (copied from v2/styles.css) ── */
-.hero { height: 300vh; position: relative; background: transparent; }
+.hero { height: 480vh; position: relative; background: transparent; }
 .hero-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 
 /* volumetric beam: three soft layers, no hard edges */
@@ -1314,3 +1314,22 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 /* the last Highlights beat shrinks into this box and lands on Proof's frame, which fades in as the box fades out */
 .hx-box { position: absolute; z-index: 2; pointer-events: none; border: 1px solid rgba(255,255,255,.12); opacity: 0; box-sizing: border-box; }
 .ptl-frame { opacity: var(--dock, 1); }
+
+/* ==========================================================================
+   Closer look: all black, no box; the open card carries a story-style timer
+   ========================================================================== */
+.closer, .closer .viewer, .closer .viewer-stage { background: #000; }
+.viewer { border-radius: 0; }
+.v-item::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.9); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
+.v-item.open.timing::after { opacity: 1; animation: vprog var(--dwell, 7s) linear forwards; }
+@keyframes vprog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 860px) { .v-item.open::after { background: rgba(0,0,0,.55); } }
+.fold-switch a { width: auto; min-width: 26px; padding: 0 11px; border-radius: 999px; white-space: nowrap; font-size: 12px; }
+
+/* the drag hint: centred on the screen, a little clearer */
+.viewer-stage .drag-hint, .drag-hint { left: 50%; right: auto; transform: translateX(-50%); bottom: 28px; padding: 8px 16px; border-radius: 999px; font-size: 13px; color: rgba(245,245,247,.8); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); letter-spacing: .01em; white-space: nowrap; }
+@media (min-width: 861px) { .drag-hint { right: auto; left: 50%; bottom: 28px; } }
+
+/* a soft pool of light behind the camera so the black body reads against it; the section stays black */
+.closer .viewer-stage { background: radial-gradient(54% 62% at 50% 52%, rgba(150,150,160,.26) 0%, rgba(70,70,78,.14) 48%, #000 82%); }
+@media (min-width: 861px) { .closer .viewer-stage { background: radial-gradient(42% 66% at 67% 52%, rgba(150,150,160,.28) 0%, rgba(70,70,78,.15) 50%, #000 84%); } }

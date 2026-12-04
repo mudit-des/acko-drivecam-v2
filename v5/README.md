@@ -17,11 +17,11 @@ python3 -m http.server 5173        # run from "Dashcam website/"
 
   | `?hero=` | What it is |
   | --- | --- |
-  | `v2` | The original from v2: the camera rises into a beam of light and turns to you as you scroll (pinned) |
-  | `2` | The camera on its stand beside large type, with three specs (default) |
-  | `a` | The wordmark: the camera stands in front of a giant "DriveCam", outlined where the camera covers it |
-  | `b` | The lens: opens on the glass, pulls back, and a slow ring of type settles round the camera |
-  | `c` | The spec sheet: the camera on its stand with 1440p, 156° and auto-lock pinned to it by fine lines |
+  | `v2` | **Default** ("Default" in the control): the camera rises into a beam of light and turns to you by itself, then scrolling pushes into the lens |
+  | `2` | Option 1: the camera on its stand beside large type, with three specs |
+  | `a` | Option 2, the wordmark: the camera stands in front of a giant "DriveCam", outlined where the camera covers it |
+  | `b` | Option 3, the lens: opens on the glass, pulls back, and a slow ring of type settles round the camera |
+  | `c` | Option 4, the spec sheet: the camera on its stand with 1440p, 156° and auto-lock pinned to it by fine lines |
 
   Once one is chosen: set the default in the inline script at the top of `<head>`, delete the other
   `data-fold` sections and `.fold-switch` from `index.html`, and the matching blocks in `js/three-scenes.js`.

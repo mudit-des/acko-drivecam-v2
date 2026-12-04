@@ -13,7 +13,7 @@
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
-  <script>(function () { var h = (new URLSearchParams(location.search).get("hero") || "2").toLowerCase(); document.documentElement.dataset.hero = /^(v2|2|a|b|c)$/.test(h) ? h : "2"; })();</script>
+  <script>(function () { var h = (new URLSearchParams(location.search).get("hero") || "v2").toLowerCase(); document.documentElement.dataset.hero = /^(v2|2|a|b|c)$/.test(h) ? h : "v2"; })();</script>
   <link rel="stylesheet" href="styles.css" />
 
   <script type="importmap">
@@ -475,7 +475,7 @@
   </footer>
 
   <!-- review control: compare the three first-fold versions (remove before launch) -->
-  <div class="fold-switch" role="group" aria-label="First fold version"><span>First fold</span><a href="?hero=v2" data-v="v2" title="The original from v2">v2</a><a href="?hero=2" data-v="2" title="The object beside large type">2</a><a href="?hero=a" data-v="a" title="New: the wordmark">A</a><a href="?hero=b" data-v="b" title="New: the lens ring">B</a><a href="?hero=c" data-v="c" title="New: the spec sheet">C</a></div>
+  <div class="fold-switch" role="group" aria-label="First fold version"><span>First fold</span><a href="?hero=v2" data-v="v2" title="Default: the camera rises into a beam of light and turns to you">Default</a><a href="?hero=2" data-v="2" title="The object beside large type">Option 1</a><a href="?hero=a" data-v="a" title="The wordmark">Option 2</a><a href="?hero=b" data-v="b" title="The lens ring">Option 3</a><a href="?hero=c" data-v="c" title="The spec sheet">Option 4</a></div>
 
 </body>
 </html>

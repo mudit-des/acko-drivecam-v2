@@ -48,7 +48,7 @@ function stateAt(id, t) {
     // the traffic comes back, the car pulls away again, the view opens wide and becomes the dashcam's footage frame
     const d = 22 * (gained(1) + 1 + 0.6 * t); s.lit = true; s.mark = 1; s.markA = 1 - io3(map(t, 0, 0.3));
     s.vf = io3(map(t, 0.05, 0.4)); s.fade = io3(map(t, 0.1, 0.4)); s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d;
-    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = 0; s.dim = 0; s.zoom = 0; s.box = io3(map(t, 0.6, 0.97));
+    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = 0; s.dim = 0; s.zoom = 0;
   } else {
     const d = 22 * (gained(1) + t); s.h = lerp(14, 0, io3(map(t, 0, 0.3))); s.cone = 1 - map(t, 0, 0.3); s.lit = true; s.vf = 0;
     s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d; s.fade = 1 - map(t, 0, 0.3); s.chip = 1 - map(t, 0, 0.3);
@@ -129,6 +129,25 @@ export async function initHighlights({ progress, beats }) {
     Object.assign(boxEl.style, { left: D.x + 'px', top: D.y + 'px', width: D.w + 'px', height: D.h + 'px', borderRadius: r + 'px', opacity: box });
   };
 
+  const shade = $('.hx-shade');
+
+  /* Past the milestone in the last beat the zoom-out is a move of its own, not a scrub: it plays on a clock (about 1.1 s) while the page is carried
+     down to where Proof's frame sits. Scrolling back up well clear of the end plays it in reverse. */
+  const MILESTONE = 0.6, DOCK_MS = 1100, UNDOCK_MS = 700;
+  let dockOn = false, armed = true, boxV = 0, boxFrom = 0, boxT0 = 0, lock = 0;
+  const endY = () => section.offsetTop + section.offsetHeight - V.H;
+  const block = (e) => { if (performance.now() < lock) e.preventDefault(); };
+  addEventListener('wheel', block, { passive: false }); addEventListener('touchmove', block, { passive: false });
+  addEventListener('keydown', (e) => { if (performance.now() < lock && [' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'End', 'Home'].includes(e.key)) e.preventDefault(); });
+  const carry = () => {                                        // scroll to the end of this section on the same clock and curve as the zoom-out
+    const from = scrollY, to = endY(), t0 = performance.now(), dur = reduced ? 1 : DOCK_MS; lock = t0 + dur + 60;
+    const step = (now) => { const k = clamp((now - t0) / dur); scrollTo({ top: from + (to - from) * io3(k), behavior: 'instant' }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  const setDock = (on, quiet) => {
+    if (on === dockOn) return; dockOn = on; boxFrom = boxV; boxT0 = performance.now();
+    if (quiet) { boxV = on ? 1 : 0; boxFrom = boxV; boxT0 = -1e9; } else if (on) carry();
+  };
   const goTo = (id) => { const b = beats.findIndex((x) => x.id === id); let a = 0; for (let j = 0; j < b; j++) a += beats[j].w; window.scrollTo({ top: section.offsetTop + ((a + beats[b].w * 0.62) / total) * (section.offsetHeight - innerHeight), behavior: reduced ? 'auto' : 'smooth' }); };
   rail.forEach((li) => { li.addEventListener('click', () => goTo(li.dataset.beat)); li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(li.dataset.beat); } }); });
 
@@ -342,8 +361,16 @@ export async function initHighlights({ progress, beats }) {
     if (st.zoom > 0.5) { ctx.fillStyle = `rgba(0,0,0,${io3(map(st.zoom, 0.55, 1))})`; ctx.fillRect(0, 0, V.W, V.H); }   // the lens goes dark as we arrive
     if (st.split > 0.001) splitFX(st.split);
     filmFrame(st);
-    const handoff = id === 'see' ? map(t, 0.97, 1) : 0;     // the box hands over to Proof's own frame
-    shrink(id === 'see' ? st.box : 0); canvas.style.opacity = 1 - handoff; if (rail[0]) rail[0].parentElement.style.opacity = 1 - st.box;
+    // the box hands over to Proof's own frame once this section lets go (they move together from there, so the swap never jumps)
+    const eY = endY(), over = scrollY - eY;
+    if (id === 'see') {
+      if (t < MILESTONE - 0.08) armed = true;
+      if (!dockOn && armed && t > MILESTONE) setDock(true, over >= 0);          // arrived already past the end (a link, a reload): no ride
+      else if (dockOn && over < -0.35 * V.H) { setDock(false); armed = false; }   // back-scrolled: stay free until the user is clearly before the milestone again
+    } else { armed = true; if (dockOn) setDock(false, true); }
+    boxV = lerp(boxFrom, dockOn ? 1 : 0, io3(clamp((performance.now() - boxT0) / (dockOn ? (reduced ? 1 : DOCK_MS) : UNDOCK_MS))));
+    const handoff = id === 'see' && dockOn ? map(over, 4, 0.3 * V.H) : 0, box = id === 'see' || boxV > 0 ? boxV : 0;
+    shrink(box); canvas.style.opacity = 1 - handoff; boxEl.style.opacity = box * (1 - handoff); if (rail[0]) rail[0].parentElement.style.opacity = 1 - box; if (shade) shade.style.opacity = 1 - box;
     if (story) story.style.setProperty('--dock', handoff.toFixed(3));
 
     const deg = Math.round(id === 'fov' ? st.h * 2 : 156); if (numFov && deg !== lastDeg) { lastDeg = deg; numFov.textContent = deg; }

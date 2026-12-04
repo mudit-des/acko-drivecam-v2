@@ -38,7 +38,7 @@ export const heroState = { p: 0, loadedAt: Infinity };   // v2's pinned first fo
 export const foldState = { p: 0 };
 export const irisState = { p: 0 };                        // the fly through the lens into the road stories, 0…1                        // how far the first fold has scrolled away, 0…1
 const storyState = { p: 0 }, hxState = { p: 0 };
-const HERO = document.documentElement.dataset.hero || '2';
+const HERO = document.documentElement.dataset.hero || 'v2';
 /* the road stories: the first part of their scroll is the fly through the lens, then three chapters, then the close */
 const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 
@@ -73,8 +73,7 @@ function render(y) {
   hxState.p = clamp((y - L.hx.top - OV * L.vh) / Math.max(1, L.hx.h - L.vh - OV * L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const raw = pin(L.hero, y), zp = raw;   // scrolling only pushes into the lens; the rise and turn plays by itself on load
-    const hp = reduced ? 1 : clamp((performance.now() - heroState.loadedAt - 300) / 3000);
+    const raw = pin(L.hero, y), hp = clamp(raw / 0.62), zp = map(raw, 0.62, 1);   // the rise and turn, then the push into the lens
     heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
     el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
@@ -207,19 +206,22 @@ function swapCaption(node, html) {
     // the lens shows its layers first, then opens the field of view by itself
     if (active?.dataset.feature === 'lens' && sub === 'layers' && !reduced) auto = setTimeout(() => { sub = 'fov'; syncSub(); emit(); }, 5200);
   };
-  /* the carousel: Lens, Flips 360°, microSD, Controls open one after another while the viewer is on screen.
-     A click takes over; it carries on after a pause. */
-  let tour = 0, manual = false, seen = false;
+  /* the tour, like stories: on arrival the Lens opens and a bar fills along its card; when the bar ends the next one opens, and so on round.
+     A click takes over (the bar restarts on what you picked). Closing a card by hand leaves it closed for a while. */
+  let tour = 0, seen = false, calm = false;
   const dwell = (it) => (it?.dataset.feature === 'lens' ? 10500 : 7000);
-  const step = () => {
-    clearTimeout(tour); if (reduced || !seen) return;
-    tour = setTimeout(() => { const next = items[(items.indexOf(active) + 1) % items.length]; if (next !== active) select(next); step(); }, manual ? 12000 : active ? dwell(active) : 2200);
+  const play = () => {
+    clearTimeout(tour); items.forEach((i) => i.classList.remove('timing'));
+    if (reduced || !seen) return;
+    if (!active) { tour = setTimeout(() => { calm = false; select(items[0]); play(); }, calm ? 14000 : 500); return; }
+    void active.offsetWidth; active.style.setProperty('--dwell', dwell(active) + 'ms'); active.classList.add('timing');
+    tour = setTimeout(() => { select(items[(items.indexOf(active) + 1) % items.length]); play(); }, dwell(active));
   };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) step(); else clearTimeout(tour); }, { threshold: 0.35 }).observe(root);
-  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => { manual = true; select(it); step(); }));
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; play(); }, { threshold: 0.4 }).observe(root);
+  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => { calm = it === active; select(it); play(); }));
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub]'); if (!b) return;
-    clearTimeout(auto); sub = b.dataset.sub; syncSub(); emit(); manual = true; step();
+    clearTimeout(auto); sub = b.dataset.sub; syncSub(); emit(); play();
   });
   $('.viewer-close', root).addEventListener('click', () => { if (active) select(active); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) select(active); });
