@@ -200,7 +200,7 @@ export async function initProofScenes(canvas) {
     if (k === 1) gapMark(st);
     if (k === 2) { impact(st); chip(st); }
     ctx.fillStyle = vg; ctx.fillRect(0, 0, V.W, V.H);
-    const dark = Math.max(1 - map(cycle, 0, 0.06), map(cycle, 0.94, 1)); if (dark > 0.002) { ctx.fillStyle = `rgba(8,9,12,${dark})`; ctx.fillRect(0, 0, V.W, V.H); }
+    const dark = Math.max(1 - map(cycle, 0, 0.02), map(cycle, 0.97, 1)); if (dark > 0.002) { ctx.fillStyle = `rgba(8,9,12,${dark})`; ctx.fillRect(0, 0, V.W, V.H); }
   };
 
   const tick = () => {

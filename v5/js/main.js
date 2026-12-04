@@ -383,7 +383,7 @@ $$('.faq-list details').forEach((d) => {
     segs.forEach((sg, i) => sg.classList.toggle('lock', i === S[k].at));
     time.textContent = S[k].time; tag.textContent = S[k].tag; tag.classList.toggle('amber', S[k].amber);
     const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
-    if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 180); }
+    if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 80); }
   };
   const arm = () => { clearTimeout(timer); if (reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, manual ? 11000 : 8400); };   // one pass of the scene, then the next; after a click it waits longer, then carries on
   chips.forEach((c, i) => {
@@ -418,39 +418,47 @@ $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HER
    Plays only while the section is on screen. Reduced motion gets the trips screen, still. */
 (() => {
   const root = $('#appx'); if (!root) return;
+  const sec = root.closest('section');
   const scr = $('.appx-scr', root), imgs = $$('img', scr), fg = $('.appx-finger', root), rp = $('.appx-ripple', root);
-  const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), tilt = $('.appx-tilt', root);
+  const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), rail = $$('.appx-rail li', root), tilt = $('.appx-tilt', root);
+  const tt = $('.appx-t', root), pp = $('.appx-p', root), copy = $('.appx-copy', root);
+  const STEPS = [
+    { label: 'Browse every trip',     t: 'Every trip,<br>tagged and timed.', p: 'Browse, clip and download from your phone.' },
+    { label: 'Pick the trip',         t: 'Every impact,<br>flagged.',        p: 'Open a trip and see its timeline of events.',       tap: [.42, .32] },
+    { label: 'Download it',           t: 'Clip just the<br>moment.',         p: 'Tap download to start trimming.',                   tap: [.91, .364] },
+    { label: 'Choose the length',     t: 'Pick the<br>length.',              p: 'From a few seconds to five minutes.',               tap: [.19, .847] },
+    { label: 'Saving to your phone',  t: 'Straight to<br>your phone.',       p: 'The camera shares over its own Wi‑Fi. No internet needed.', tap: [.5, .926] },
+    { label: 'Saved',                 t: 'Saved.<br>Yours to keep.',         p: 'The clip is in your gallery, ready to share.' },
+  ];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const say = (t) => { cap.style.opacity = 0; setTimeout(() => { cap.textContent = t; cap.style.opacity = 1; }, 180); };
-  const show = (k) => {
-    imgs.forEach((im, j) => im.classList.toggle('on', j === k));
-    bars.forEach((b, j) => { b.classList.toggle('on', j === k); b.classList.toggle('done', j < k); });
-    num.textContent = String(k + 1).padStart(2, '0') + ' / 07';
+  let k = -1, run = 0;
+  const words = (s) => {
+    copy.classList.add('swap');
+    setTimeout(() => { cap.textContent = s.label; tt.innerHTML = s.t; pp.textContent = s.p; copy.classList.remove('swap'); }, 120);
   };
-  if (reduced) { show(1); say('Browse every trip'); return; }
-
-  let run = 0;
-  const tap = async (id, x, y, label) => {
-    say(label); fg.style.opacity = 1; fg.style.left = x * scr.clientWidth + 'px'; fg.style.top = y * scr.clientHeight + 'px';
-    await wait(1000); if (id !== run) return false;
+  const paint = (j) => {
+    imgs.forEach((im, i) => im.classList.toggle('on', i === j));
+    bars.forEach((b, i) => { b.classList.toggle('on', i === j); b.classList.toggle('done', i < j); });
+    rail.forEach((li, i) => { li.classList.toggle('on', i === j); li.classList.toggle('done', i < j); });
+    num.textContent = String(j + 1).padStart(2, '0') + ' / 06';
+  };
+  // entering a step by scrolling forward: the finger taps the previous screen, then the next one opens
+  const go = async (j, from) => {
+    const id = ++run, s = STEPS[j];
+    words(s);
+    if (reduced || from !== j - 1 || !s.tap) { fg.style.opacity = 0; paint(j); return; }
+    fg.style.left = s.tap[0] * scr.clientWidth + 'px'; fg.style.top = s.tap[1] * scr.clientHeight + 'px'; fg.style.opacity = 1;
+    await wait(380); if (id !== run) return;
     rp.style.left = fg.style.left; rp.style.top = fg.style.top; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
-    fg.classList.add('tap'); await wait(170); fg.classList.remove('tap'); await wait(260);
-    return id === run;
+    fg.classList.add('tap'); await wait(160); fg.classList.remove('tap'); fg.style.opacity = 0; if (id !== run) return;
+    paint(j);
   };
-  async function play(id) {
-    while (id === run) {
-      fg.style.transition = 'opacity .35s'; fg.style.opacity = 0; await wait(50); fg.style.left = '62%'; fg.style.top = '96%'; await wait(60); fg.style.transition = '';
-      show(0); say('Open your DriveCam'); await wait(1700); if (id !== run) return;
-      if (!await tap(id, .27, .81, 'Open all trips')) return; show(1); await wait(1500); if (id !== run) return;
-      if (!await tap(id, .42, .32, 'Pick the trip')) return; show(2); await wait(2000); if (id !== run) return;
-      if (!await tap(id, .91, .364, 'Download it')) return; show(3); await wait(1600); if (id !== run) return;
-      if (!await tap(id, .19, .847, 'Choose the length')) return; show(4); await wait(1500); if (id !== run) return;
-      if (!await tap(id, .5, .926, 'Download video')) return; fg.style.opacity = 0; show(5); say('Saving to your phone'); await wait(1800); if (id !== run) return;
-      show(6); say('Saved'); await wait(2400);
-    }
-  }
-  show(0);
-  new IntersectionObserver(([e]) => { if (e.isIntersecting) play(++run); else { run++; fg.style.opacity = 0; } }, { threshold: 0.4 }).observe(root);
+  const sync = () => {
+    const r = sec.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - innerHeight)), j = Math.min(STEPS.length - 1, Math.floor(p * STEPS.length));
+    if (j !== k) { const from = k; k = j; go(j, from); }
+  };
+  paint(0);
+  addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); sync();
 
   if (matchMedia('(hover: hover)').matches) {
     root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
