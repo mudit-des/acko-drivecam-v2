@@ -1,6 +1,5 @@
 /* ACKO DriveCam — page motion & interactions */
 import { driveStills } from './drive.js';
-import { initStory } from './story.js';
 import { enhancePeople } from './people.js';
 import { initFooter } from './footer.js';
 
@@ -44,14 +43,14 @@ const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
 const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 1.45 }, { id: 'lock', w: 1.65 }, { id: 'cover', w: 1.35 }, { id: 'see', w: 1.3 }];
-document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 200) + 'vh';
+document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100) + 'vh';
 
 /* ═══════════════════════════ smoothed scroll engine ═══════════════════════════
  * Scroll-linked scenes read a damped copy of scrollY, which gives scrubbed
  * motion its weight. */
 const S = { y: scrollY, last: -1 };
 const el = {
-  hx: $('#highlights'), story: $('#story'), storySticky: $('.story-sticky'), filmFrame: $('.film-frame'),
+  hx: $('#highlights'),
   duo: $('[data-duo]'), localnav: $('.localnav'), fold: $('.fold-switch'),
   hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
 };
@@ -62,38 +61,26 @@ if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.d
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
-  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), story: box(el.story), duo: el.duo ? box(el.duo) : null };
+  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
   S.last = -1;
 }
 const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
 
 function render(y) {
   // HIGHLIGHTS — progress through the continuous shot
-  hxState.p = clamp((y - L.hx.top) / Math.max(1, L.hx.h - 2 * L.vh));
+  hxState.p = clamp((y - L.hx.top) / Math.max(1, L.hx.h - L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
     const hp = pin(L.hero, y); heroState.p = hp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
     el.heroSticky.style.setProperty('--beam', (1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))).toFixed(4));
     el.heroSticky.style.setProperty('--floor', ease.apple(map(hp, 0.5, 0.9)).toFixed(4));
-    const endOn = el.heroEnd.classList.contains('on');
-    if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on');
+    if (el.heroEnd) { const endOn = el.heroEnd.classList.contains('on'); if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on'); }
   }
   const gone = clamp(y / L.vh); if (gone !== foldState.p) { foldState.p = gone; el.foldSec?.style.setProperty('--fp', gone.toFixed(4)); }
   const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.vh * 0.7;
   el.localnav.classList.toggle('show', y > foldEnd);
   if (el.fold) el.fold.classList.toggle('away', y > foldEnd - L.vh * 0.1);
-
-  // v5: over the last screen of the highlights, the footage frame opens into the road stories (a circle growing from the middle)
-  const fly = clamp((y - L.story.top) / L.vh);
-  if (fly !== irisState.p) { irisState.p = fly; el.storySticky.style.setProperty('--iris-p', fly.toFixed(4)); el.storySticky.classList.toggle('open', fly >= 1); }
-
-  // STORY — full bleed from the start (it is revealed through the lens), then the chapters play
-  const fp = pin(L.story, y);
-  storyState.p = fp;
-  const f = el.filmFrame.style;
-  f.setProperty('--fs', lerp(1.14, 1, ease.inOutCubic(map(fp, 0.0, STORY_BOUNDS[0]))).toFixed(4));
-  f.setProperty('--ui', ease.apple(map(fp, STORY_BOUNDS[0] - 0.035, STORY_BOUNDS[0] + 0.015)).toFixed(3));
 
   // ambassadors: the pair drifts up a little slower than the page
   if (L.duo) {
@@ -186,7 +173,7 @@ function swapCaption(node, html) {
   const root = $('[data-viewer]'); if (!root) return;       // v5: the 3D viewer is gone from the page
   const list = $('.viewer-list', root), items = $$('.v-item', root);
   const caption = document.createElement('div'); caption.className = 'viewer-caption'; $('.viewer-controls', root).append(caption);
-  const mobile = { matches: true, addEventListener() {} };      // stacked layout at every width
+  const mobile = matchMedia('(max-width: 860px)');             // stacked under the camera on phones; features on the left, camera on the right above that
   let active = null, sub = 'layers', auto;
 
   const emit = () => document.dispatchEvent(new CustomEvent('drivecam:viewer', { detail: { feature: active?.dataset.feature ?? null, sub } }));
@@ -342,7 +329,7 @@ $$('.faq-list details').forEach((d) => {
   byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 
   // pinned sections: land where the scene has already resolved
-  const into = { story: 0.24, camera: 0.5, highlights: 0.1 };
+  const into = { highlights: 0.1 };
   $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1); if (!id) return;
     const target = id === 'top' ? document.body : document.getElementById(id); if (!target) return;
@@ -356,6 +343,35 @@ $$('.faq-list details').forEach((d) => {
   }));
 })();
 
+/* ═══════════════════════════ proof: one timeline, three moments ═══════════════════════════ */
+(() => {
+  const root = $('[data-ptl]'); if (!root) return;
+  const segs = $$('.ptl-strip i', root), chips = $$('.ptl-chips span', root), imgs = $$('.ptl-frame img', root), cap = $('.ptl-cap', root);
+  const time = $('[data-ptl-time]', root), tag = $('[data-ptl-tag]', root), stamp = $('[data-ptl-stamp]', root), h = $('[data-ptl-h]', root), p = $('[data-ptl-p]', root);
+  const S = [
+    { at: 5,  time: '03 DEC 22:31:08', tag: 'Signal · Green', amber: false, stamp: 'Crossed on green · on record', h: 'Wrong challan.', p: 'The challan says red. Your footage says green.' },
+    { at: 12, time: '03 DEC 18:07:44', tag: 'Hard brake', amber: false, stamp: 'Cut in, then braked · on record', h: 'The cut-in.', p: 'They cut in and slammed the brakes. Your footage shows the lane change and the gap.' },
+    { at: 19, time: '03 DEC 21:15:30', tag: 'Impact detected · Clip locked', amber: true, stamp: 'Impact detected · protected from being recorded over', h: 'The other driver’s story.', p: 'They say you hit them. Your footage shows who moved.' },
+  ];
+  let cur = -1, timer = 0, manual = false, inView = false;
+  const show = (k) => {
+    if (k === cur) return; const first = cur < 0; cur = k;
+    chips.forEach((c, i) => c.setAttribute('aria-selected', i === k));
+    imgs.forEach((im, i) => im.classList.toggle('on', i === k));
+    segs.forEach((sg, i) => sg.classList.toggle('lock', i === S[k].at));
+    time.textContent = S[k].time; tag.textContent = S[k].tag; tag.classList.toggle('amber', S[k].amber);
+    const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
+    if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 180); }
+  };
+  const arm = () => { clearTimeout(timer); if (manual || reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, 6500); };
+  chips.forEach((c, i) => {
+    const go = () => { manual = true; clearTimeout(timer); show(i); };
+    c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) arm(); else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
+  show(0);
+})();
+
 /* ═══════════════════════════ HUD clock ═══════════════════════════ */
 (() => {
   const clocks = $$('[data-clock]'); const pad = (x) => String(x).padStart(2, '0');
@@ -365,7 +381,6 @@ $$('.faq-list details').forEach((d) => {
 })();
 
 /* ═══════════════════════════ footage, people, 3D ═══════════════════════════ */
-initStory({ progress: () => storyState.p, bounds: STORY_BOUNDS }).catch((err) => console.warn('[DriveCam] road film unavailable', err));
 enhancePeople();
 fontsReady.then(() => import('./highlights.js')).then((m) => m.initHighlights({ progress: () => hxState.p, beats: BEATS })).catch((err) => console.warn('[DriveCam] highlights unavailable', err));
 fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('[DriveCam] 3D unavailable', err));

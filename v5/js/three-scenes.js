@@ -184,6 +184,9 @@ if (document.querySelector('[data-viewer]')) {
   const stage = new Stage(canvas, { fov: 24, distance: 7.0, envIntensity: 1.3, portraitFit: 0.72 });
   const product = new Product(geo, { stand: true });
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
+  // wide screens: the features sit on the left, so the camera sits right of centre (Apple's product-viewer layout)
+  stage.onResize = (w, h) => { if (w > 860) stage.camera.setViewOffset(w, h, -w * 0.17, 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
+  stage.onResize(stage.w, stage.h);
 
   /* poses: rotation (rad), distance factor, product offset (scene units) */
   const POSE = {
@@ -191,6 +194,7 @@ if (document.querySelector('[data-viewer]')) {
     layers:   { rx: 0.1, ry: -1.02, d: 1.1, x: 0.86, y: 0.02 },
     fov:      { rx: 0.7, ry: -0.3, d: 1.32, x: 0, y: 0.5 },
     flip:     { rx: 0.2, ry: -0.44, d: 1.02, x: 0, y: -0.36 },
+    app:      { rx: 0.14, ry: -0.78, d: 1.0, x: 0, y: -0.36 },
     storage:  { rx: 0.1, ry: -1.0, d: 0.98, x: -0.42, y: -0.3 },
     controls: { rx: 0.1, ry: Math.PI + 0.6, d: 0.96, x: 0.05, y: -0.3 },
   };

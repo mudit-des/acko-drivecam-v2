@@ -968,9 +968,21 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   font-size: 13px; color: var(--text-2);
 }
 
-.scroll-cue { position: absolute; left: 50%; bottom: 28px; margin-left: -11px; width: 22px; height: 34px; border: 1.5px solid rgba(255,255,255,.32); border-radius: 12px; opacity: 0; transition: opacity 1s var(--ease) 1.6s; }
-.loaded .scroll-cue { opacity: var(--intro, 1); }
-.scroll-cue span { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--text); animation: cue 2s var(--ease) infinite; }
+/* scroll cue: a mouse wheel with a label on pointer devices, a chevron and "Swipe up" on touch. On for the whole first fold. */
+.scroll-cue { position: absolute; left: 50%; bottom: clamp(22px, 4.5vh, 44px); transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0; transition: opacity 1s var(--ease) 1.6s; pointer-events: none; }
+.loaded .scroll-cue { opacity: 1; }
+.sc-mouse { position: relative; width: 26px; height: 42px; border: 1.6px solid rgba(245,245,247,.75); border-radius: 14px; box-shadow: 0 0 18px rgba(0,0,0,.6); }
+.sc-mouse::after { content: ""; position: absolute; left: 50%; top: 8px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 2px; background: #fff; animation: wheel 1.8s ease-in-out infinite; }
+@keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
+.sc-label { font-size: 12px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: rgba(245,245,247,.75); text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+.sc-chev, .sc-touch-l { display: none; }
+.sc-chev { width: 11px; height: 11px; border-right: 1.5px solid rgba(245,245,247,.85); border-bottom: 1.5px solid rgba(245,245,247,.85); transform: rotate(45deg); animation: chev 1.6s var(--ease) infinite; }
+@keyframes chev { 0% { opacity: 0; transform: translateY(-6px) rotate(45deg); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px) rotate(45deg); } }
+@media (hover: none) and (pointer: coarse) {
+  .sc-mouse, .sc-mouse-l { display: none; }
+  .sc-chev { display: block; order: 2; } .sc-touch-l { display: block; order: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .sc-mouse::after, .sc-chev { animation: none; opacity: 1; } }
 @media (max-width: 760px) { .hero-pill span { display: none; } .hero-pill { padding: 6px; } }
 
 /* ── shared by A, B and C ── */
@@ -1063,7 +1075,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
    The stories start two screens early, so they are pinned over the camera for its last screen of scroll,
    masked to the circle of the lens opening (--iris-r, measured from the 3D scene) until that fills the screen.
    ========================================================================== */
-.story { margin-top: -200vh; pointer-events: none; }   /* v5: pinned over the last two screens of the highlights, the footage frame opens into the film */
+.story { margin-top: 0; }   /* v5: pinned over the last two screens of the highlights, the footage frame opens into the film */
 .story-sticky { pointer-events: none; opacity: clamp(0, calc((var(--iris-p, 0) - 0.4) * 1.67), 1); }   /* a slow dissolve out of the dark road scene, no wipe */
 .story-sticky.open { opacity: 1; pointer-events: auto; }
 
@@ -1156,3 +1168,71 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   .ins-list { grid-template-columns: 1fr; gap: 22px; }
   .insurance .duo { height: clamp(320px, 92vw, 520px); }
 }
+
+/* loop recording strip under "Footage locks on impact": segments the write head sweeps, then one locks amber */
+.loopbar { margin-top: clamp(22px, 3vw, 36px); width: min(560px, 100%); font-size: 13px; color: rgba(245,245,247,.55); }
+.loopbar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; letter-spacing: .01em; }
+.loopbar-lock { display: inline-flex; align-items: center; gap: 7px; color: #f0b24a; font-weight: 600; opacity: var(--lk, 0); transform: translateY(calc((1 - var(--lk, 0)) * 4px)); }
+.loopbar-lock svg { width: 13px; height: 13px; fill: currentColor; }
+.loopbar-segs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.loopbar-segs i { display: block; height: 30px; border-radius: 8px; background: rgba(255,255,255,calc(.07 + .16 * var(--v, .35))); transition: none; }
+.loopbar-segs i:nth-child(3) { background: color-mix(in srgb, #d99a35 calc(var(--lk, 0) * 100%), rgba(255,255,255,calc(.07 + .16 * var(--v, .35)))); box-shadow: 0 0 calc(var(--lk, 0) * 22px) rgba(240,178,74,calc(var(--lk, 0) * .4)); outline: 1.5px solid rgba(240,178,74,calc(var(--lk, 0) * .8)); outline-offset: -1.5px; transform: scale(calc(1 + var(--lk, 0) * .06)); }
+.loopbar-segs i:nth-child(n+8) { opacity: calc(1 - var(--lk, 0) * .45); }
+@media (max-width: 640px) { .loopbar-segs { gap: 4px; } .loopbar-segs i { height: 24px; border-radius: 6px; } }
+
+/* ==========================================================================
+   Proof: one timeline, three moments. A frame of footage for each.
+   ========================================================================== */
+.proof { background: #000; padding: clamp(72px, 9vw, 130px) 0; }
+.proof .eyebrow { margin-bottom: 18px; color: var(--text-3); }
+.proof .headline-lg { margin-bottom: 14px; }
+.proof-sub { margin-bottom: clamp(36px, 5vw, 64px); }
+.ptl-strip { display: grid; grid-template-columns: repeat(24, 1fr); gap: 5px; }
+.ptl-strip i { height: 28px; border-radius: 7px; background: rgba(255,255,255,.1); transition: background .5s var(--ease), box-shadow .5s var(--ease), transform .5s var(--ease); }
+.ptl-strip i.lock { background: #d99a35; box-shadow: 0 0 22px rgba(240,178,74,.45); transform: scale(1.06); }
+.ptl-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 clamp(22px, 3vw, 36px); }
+.ptl-chips span { padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); font-size: 14px; color: var(--text-2); cursor: pointer; transition: color .3s, background .3s, border-color .3s; user-select: none; }
+.ptl-chips span:hover { border-color: rgba(255,255,255,.35); }
+.ptl-chips span[aria-selected="true"] { color: #000; background: #f0b24a; border-color: #f0b24a; }
+.ptl-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(22px, 4vw, 56px); align-items: center; }
+.ptl-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #0b0c10; border: 1px solid rgba(255,255,255,.1); }
+.ptl-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s var(--ease); }
+.ptl-frame img.on { opacity: 1; }
+.ptl-hud { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .08em; color: rgba(255,255,255,.8); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.ptl-rec i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff4a42; margin-right: 6px; }
+.ptl-tag { position: absolute; left: 16px; bottom: 14px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); font-size: 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .3s; }
+.ptl-tag.amber { border-color: rgba(240,178,74,.8); color: #f0b24a; }
+.ptl-stamp { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f0b24a; margin-bottom: 12px; letter-spacing: .02em; }
+.ptl-stamp svg { width: 13px; height: 13px; fill: currentColor; }
+.ptl-cap h3 { font-size: clamp(26px, 3vw, 40px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 12px; }
+.ptl-cap p:last-child { color: var(--text-2); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.45; }
+.ptl-cap > * { transition: opacity .35s var(--ease); }
+.ptl-cap.swap > * { opacity: 0; }
+@media (max-width: 820px) { .ptl-body { grid-template-columns: 1fr; } .ptl-strip { gap: 3px; } .ptl-strip i { height: 22px; border-radius: 5px; } }
+.ptl-frame img:nth-of-type(3) { filter: brightness(1.35) contrast(1.05); }
+
+/* ==========================================================================
+   Closer look, wide screens: the features on the left, the camera on the right (as Apple does it)
+   ========================================================================== */
+@media (min-width: 861px) {
+  .viewer { display: block; height: clamp(560px, 78vh, 760px); }
+  .viewer-stage { position: absolute; inset: 0; height: auto; background: radial-gradient(40% 56% at 67% 54%, #17171a 0%, #000 76%); }
+  .viewer-controls { position: absolute; left: clamp(40px, 5vw, 90px); top: 0; bottom: 0; display: flex; align-items: center; padding: 0; pointer-events: none; z-index: 2; }
+  .viewer-list { display: grid; gap: 12px; justify-items: start; justify-content: start; overflow: visible; padding: 0; pointer-events: auto; }
+  .v-item { height: 56px; border-radius: 28px; overflow: hidden; background: rgba(42,42,45,.72); transition: width .64s var(--ease-viewer), height .64s var(--ease-viewer), background-color .25s linear; }
+  .v-item:not(.open):hover { background: rgba(60,60,64,.78); }
+  .v-pill { position: absolute; left: 0; top: 0; height: 56px; font-size: 17px; gap: 12px; padding: 0 30px 0 14px; }
+  .v-item.open { background: rgba(42,42,45,.72); }
+  .v-item.open .v-pill { opacity: 0; pointer-events: none; color: var(--text); }
+  .v-item.open .plus { transform: none; }
+  .v-card { display: block; }
+  .viewer-caption { display: none; }
+  .viewer-close { display: grid; }
+  .viewer-chip { left: 67%; }
+  .drag-hint { right: 28px; bottom: 24px; }
+}
+
+/* the first fold melts into the road: the top of Highlights starts black and clears over the first screen, so there is no hard edge */
+.hx2 { position: relative; }
+.hx2::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: min(60vh, 560px); z-index: 6; pointer-events: none;
+  background: linear-gradient(#000 0%, rgba(0,0,0,.92) 14%, rgba(0,0,0,.72) 32%, rgba(0,0,0,.42) 54%, rgba(0,0,0,.16) 78%, rgba(0,0,0,0) 100%); }

@@ -61,6 +61,7 @@ export async function initHighlights({ progress, beats }) {
   const section = document.getElementById('highlights');
   const $ = (q) => section.querySelector(q), $$ = (q) => [...section.querySelectorAll(q)];
   const canvas = $('canvas.hx-scene'), sticky = $('.hx-sticky'), ctx = canvas.getContext('2d');
+  const loopBar = document.querySelector('.loopbar'), loopSegs = loopBar ? [...loopBar.querySelectorAll('.loopbar-segs i')] : null;
   const arts = Object.fromEntries($$('[data-art]').map((a) => [a.dataset.art, a]));
   const rail = $$('.hx-rail li'), numFov = $('[data-hx-num="fov"]');
   const total = beats.reduce((s, b) => s + b.w, 0);
@@ -257,6 +258,11 @@ export async function initHighlights({ progress, beats }) {
     let u = pS * total, i = 0; while (i < beats.length - 1 && u > beats[i].w) { u -= beats[i].w; i++; }
     const id = beats[i].id, t = clamp(u / beats[i].w), st = stateAt(id, t);
     if (id !== cur) { cur = id; section.dataset.beat = id; rail.forEach((li) => li.classList.toggle('on', li.dataset.beat === id)); }
+    if (id === 'lock' && loopSegs) {       // loop recording: the write head sweeps the strip, then the impact locks the clip it is on (amber)
+      const head = t < 0.46 ? ((t / 0.46) * 12) % 10 : 2, lk = map(t, 0.44, 0.54);
+      loopSegs.forEach((sg, i) => { const behind = (head - i + 10) % 10; sg.style.setProperty('--v', (t < 0.02 ? 0.55 : Math.max(0.55, 1 - behind / 4)).toFixed(3)); });
+      loopBar.style.setProperty('--lk', lk.toFixed(3));
+    }
     for (const key in arts) { // the words are scrubbed too: they come in and go out with the scroll
       const on = key === id, e = on ? io3(map(t, 0, 0.16)) * (id === 'cover' ? 1 : 1 - io3(map(t, 0.84, 1))) : 0, st2 = arts[key].style;
       st2.opacity = e.toFixed(3); st2.transform = `translate3d(0, calc(-50% + ${((1 - e) * (on && t > 0.5 ? -22 : 22)).toFixed(1)}px), 0)`; st2.visibility = e > 0.002 ? 'visible' : 'hidden';
@@ -286,7 +292,7 @@ export async function initHighlights({ progress, beats }) {
       cover(st);
       drawCar(ctx, sprites.ego, { x: rp(X(st.egoX)), y: rp(Y(0)), heading: st.jolt, lit: 1, brake: st.brake });
     }
-    impact(st); chip(st);
+    impact(st);   // the 'Clip locked' pill is gone: the loop-recording strip says it now
     ctx.restore();
 
     if (st.zoom > 0.5) { ctx.fillStyle = `rgba(0,0,0,${io3(map(st.zoom, 0.55, 1))})`; ctx.fillRect(0, 0, V.W, V.H); }   // the lens goes dark as we arrive

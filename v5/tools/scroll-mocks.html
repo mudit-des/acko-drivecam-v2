@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scroll affordance · options</title>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  body { background:#0b0b0d; color:#f5f5f7; padding:40px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.02em; }
+  .lead { color:rgba(245,245,247,.55); margin:0 0 32px; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:22px; max-width:1360px; margin:0 auto; }
+  .opt .cap { font-size:13px; color:rgba(245,245,247,.7); margin:10px 2px 0; line-height:1.4; }
+  .opt .cap b { color:#f5f5f7; font-weight:600; }
+  /* a stand-in for the hero's end state: the camera alone, on black */
+  .f { position:relative; aspect-ratio:16/10; border-radius:18px; overflow:hidden; background:radial-gradient(40% 55% at 50% 42%, #1a1a1d 0%, #000 75%); border:1px solid rgba(255,255,255,.08); }
+  .f::before { content:""; position:absolute; left:50%; top:14%; width:32%; aspect-ratio:1.05; transform:translateX(-50%); border-radius:12%; background:linear-gradient(145deg,#33343a,#17181b); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07), 0 30px 60px rgba(0,0,0,.6); }
+  .f::after { content:""; position:absolute; left:50%; top:27%; width:15%; aspect-ratio:1; transform:translateX(-50%); border-radius:50%; background:radial-gradient(circle at 40% 35%, #3a4046 0%, #0a0b0d 55%); box-shadow:0 0 0 7px #1e1f23, 0 0 0 8px rgba(255,255,255,.06); }
+  .f > * { z-index:2; }
+  .abs { position:absolute; }
+
+  /* 1 · mouse wheel, bigger, with label */
+  .o1 { left:50%; bottom:6%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .o1 .m { width:26px; height:42px; border:1.6px solid rgba(255,255,255,.7); border-radius:14px; position:relative; }
+  .o1 .m::after { content:""; position:absolute; left:50%; top:8px; width:3px; height:8px; margin-left:-1.5px; border-radius:2px; background:#fff; animation:wheel 1.8s ease-in-out infinite; }
+  @keyframes wheel { 0%{opacity:0; transform:translateY(0)} 30%{opacity:1} 100%{opacity:0; transform:translateY(14px)} }
+  .o1 span { font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:rgba(245,245,247,.7); }
+
+  /* 2 · circular button with a bobbing arrow (clickable) */
+  .o2 { left:50%; bottom:7%; transform:translateX(-50%); width:54px; height:54px; border-radius:50%; border:1.5px solid rgba(255,255,255,.35); display:grid; place-items:center; background:rgba(255,255,255,.05); backdrop-filter:blur(8px); }
+  .o2::before { content:""; position:absolute; inset:-8px; border-radius:50%; border:1px solid rgba(255,255,255,.18); animation:ring 2.2s ease-out infinite; }
+  @keyframes ring { 0%{transform:scale(.85); opacity:.9} 100%{transform:scale(1.35); opacity:0} }
+  .o2 svg { width:20px; height:20px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; animation:bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(-2px)} 50%{transform:translateY(3px)} }
+
+  /* 3 · editorial: a line that draws down, vertical label at the edge */
+  .o3 { left:28px; bottom:8%; display:flex; align-items:flex-end; gap:12px; }
+  .o3 .ln { width:1px; height:84px; background:rgba(255,255,255,.18); position:relative; overflow:hidden; }
+  .o3 .ln::after { content:""; position:absolute; left:0; top:0; width:100%; height:40%; background:#fff; animation:draw 2s ease-in-out infinite; }
+  @keyframes draw { 0%{transform:translateY(-100%)} 100%{transform:translateY(260%)} }
+  .o3 span { writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:rgba(245,245,247,.65); }
+
+  /* 4 · peek: the next section's headline rises from the bottom edge */
+  .o4 { left:0; right:0; bottom:0; height:30%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:5%; gap:6px; background:linear-gradient(transparent, rgba(255,255,255,.04) 70%, rgba(255,255,255,.09)); border-top:1px solid rgba(255,255,255,.07); border-radius:22px 22px 0 0; }
+  .o4 em { font-style:normal; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:rgba(245,245,247,.5); }
+  .o4 strong { font-size:clamp(20px,2.4vw,30px); letter-spacing:-.02em; color:rgba(245,245,247,.55); font-weight:600; animation:peek 2.4s ease-in-out infinite; }
+  @keyframes peek { 0%,100%{transform:translateY(6px); opacity:.55} 50%{transform:translateY(-2px); opacity:.9} }
+
+  /* 5 · glass pill with cascading chevrons */
+  .o5 { left:50%; bottom:7%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; padding:10px 18px 10px 20px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(14px); font-size:14px; }
+  .o5 .ch { display:flex; flex-direction:column; gap:0; height:18px; width:12px; position:relative; }
+  .o5 .ch i { position:absolute; left:1px; width:8px; height:8px; border-right:1.6px solid #fff; border-bottom:1.6px solid #fff; transform:rotate(45deg); opacity:0; animation:cas 1.5s infinite; }
+  .o5 .ch i:nth-child(1){ top:0; animation-delay:0s } .o5 .ch i:nth-child(2){ top:6px; animation-delay:.2s }
+  @keyframes cas { 0%{opacity:0} 40%{opacity:1} 80%,100%{opacity:0} }
+
+  /* 6 · page counter + progress ticks on the right edge */
+  .o6 { right:24px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .o6 i { width:3px; height:18px; border-radius:2px; background:rgba(255,255,255,.2); }
+  .o6 i:first-of-type { background:#fff; height:28px; }
+  .o6 span { font-size:11px; letter-spacing:.12em; color:rgba(245,245,247,.6); margin-bottom:6px; }
+  .o6b { left:50%; bottom:7%; transform:translateX(-50%); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:rgba(245,245,247,.65); animation:fade 2.4s ease-in-out infinite; }
+  @keyframes fade { 0%,100%{opacity:.35} 50%{opacity:1} }
+</style></head>
+<body>
+  <h1>Scroll affordance · six options</h1>
+  <p class="lead">Each frame is the hero's end state: the camera alone on black. All animate. The first screen needs one too, so whichever you pick will sit there as well.</p>
+  <div class="grid">
+    <div class="opt"><div class="f"><div class="abs o1"><div class="m"></div><span>Scroll</span></div></div><p class="cap"><b>1 · Mouse wheel.</b> The familiar one, larger and clearer than what's there now.</p></div>
+    <div class="opt"><div class="f"><div class="abs o2"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div></div><p class="cap"><b>2 · Round button.</b> Arrow with a pulsing ring. It's also clickable, so a tap takes you to the next section.</p></div>
+    <div class="opt"><div class="f"><div class="abs o3"><div class="ln"></div><span>Scroll</span></div></div><p class="cap"><b>3 · Edge line.</b> A line that draws downward with a vertical label at the left edge. Quiet and editorial.</p></div>
+    <div class="opt"><div class="f"><div class="abs o4"><em>Next</em><strong>Proof, not arguments.</strong></div></div><p class="cap"><b>4 · Peek.</b> The next section's title rises from the bottom edge, so you can see there's more and what it is.</p></div>
+    <div class="opt"><div class="f"><div class="abs o5"><span>Scroll to explore</span><div class="ch"><i></i><i></i></div></div></div><p class="cap"><b>5 · Glass pill.</b> A labelled pill with cascading chevrons. It reads as an instruction.</p></div>
+    <div class="opt"><div class="f"><div class="abs o6"><span>01/10</span><i></i><i></i><i></i><i></i><i></i></div><div class="abs o6b">Keep scrolling</div></div><p class="cap"><b>6 · Progress ticks.</b> Ticks on the right edge show how long the page is, plus a gently pulsing "Keep scrolling".</p></div>
+  </div>
+</body></html>
