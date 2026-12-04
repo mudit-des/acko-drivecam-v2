@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { canvasTexture, clamp, lerp } from './scene.js';
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -16,60 +17,36 @@ export const MM = 1 / 36;                       // scene units per millimetre
 
 /** measured anchors, millimetres, model space (lens faces +Z, Y up, origin = body centre) */
 export const A = {
-  lensTip: 14.11,
-  bore: { r: 9.9, front: 14.01, floor: 9.74, innerR: 6, innerFloor: 6.76 },
+  lensTip: 16.4,
+  bore: { r: 8.4, front: 16.2, floor: 12.5, innerR: 6, innerFloor: 8.5 },
   barrelR: 16,
   swivelZ: -1.99,
   slot: { x: 30.79, y: -6.08, z: -2.12, h: 12.1, w: 2.3 },
   button: { x: 30.79, y: 12.4, z: -2.6, r: 5.4 },
-  leds: { z: -9.68, y: -16.0, camera: 5.96, mic: 0, wifi: -5.96 },
+  leds: { z: -9.3, y: -16.0, camera: 5.96, mic: 0, wifi: -5.96 },
   body: { w: 61.58, h: 50, d: 19.37 },
   bodyTop: 25, standTop: 53.15,
 };
 
+/* The model is a textured, Draco-compressed export (assets/model/drivecam.glb). It is brought into the frame everything
+   else is measured in: millimetres, origin on the lens axis at the body's centre, lens facing +Z. K is scene units per mm
+   in the file; OX/OY/OZ is where that centre sits in the file's own space. Each mesh keeps its place (its node
+   transform is baked into a copy of its geometry), so a Product can sort them into body, stand and lens layers. */
+const FILE = { k: 0.0413, ox: 4.8345, oy: -0.3025, oz: 0.1 };
 let modelPromise = null;
 export function loadModel() {
-  modelPromise ??= new GLTFLoader().loadAsync(MODEL_URL).then((gltf) => {
-    const geo = {};
-    gltf.scene.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
-    return geo;
+  modelPromise ??= new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(MODEL_URL).then((gltf) => {
+    const toMM = new THREE.Matrix4().makeScale(1 / FILE.k, 1 / FILE.k, 1 / FILE.k).multiply(new THREE.Matrix4().makeTranslation(-FILE.ox, -FILE.oy, -FILE.oz));
+    const parts = [];
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const geometry = o.geometry.clone(); geometry.applyMatrix4(toMM.clone().multiply(o.matrixWorld));
+      parts.push({ name: o.name, geometry, material: o.material });
+    });
+    return { parts };
   });
   return modelPromise;
-}
-
-/* Baked AO lives in the vertex colour. Three only multiplies albedo by it, which does
-   almost nothing on a black object — so occlude the *whole* shaded result (specular
-   included), and add a fine procedural grain to the roughness so matte plastic doesn't
-   look like perfect CG in close-ups. */
-function occluded(mat, { ao = 1, grain = 0, contact = 0 } = {}) {
-  mat.vertexColors = true;
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uAo = { value: ao };
-    shader.uniforms.uGrain = { value: grain };
-    shader.uniforms.uContact = { value: contact };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-        varying vec3 vObj; uniform float uAo; uniform float uGrain; uniform float uContact;
-        float h31(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float vnoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
-          return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
-                     mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        { float fade = clamp(1.3 - length(fwidth(vObj)) * 5.0, 0.0, 1.0);
-          roughnessFactor = clamp(roughnessFactor + (vnoise(vObj * 5.0) - 0.5) * uGrain * fade, 0.04, 1.0); }`)
-      .replace('#include <opaque_fragment>', `
-        #ifdef USE_COLOR
-          float occ = smoothstep(0.0, 1.0, vColor.r);
-          // contact shadow where the lens barrel meets the front face (kept analytic so it is perfectly round)
-          occ *= mix(1.0, mix(0.42, 1.0, smoothstep(17.4, 24.5, length(vObj.xy))), uContact * step(9.4, vObj.z));
-          outgoingLight *= mix(1.0, occ, uAo);
-        #endif
-        #include <opaque_fragment>`);
-  };
-  return mat;
 }
 
 /* glass that only adds its reflections on top of what is behind it */
@@ -79,28 +56,6 @@ const glassMat = (thickness, { ior = 1.6, env = 1.0, strength = 1, film = 0.75 }
   specularIntensity: strength, envMapIntensity: env,
   transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
 });
-
-/* The lens barrel is a pure surface of revolution, and the CAD export tessellates it
-   coarsely (straight facets show in the close-up). Rebuild it from its measured
-   profile as a lathe so every ring is perfectly round at any zoom.
-   Each point: [radius, z, occlusion]  (mm; z along the lens axis) */
-const BARREL = [
-  [18.1, 9.66, 0.55], [17.7, 9.73, 0.62], [17.3, 9.87, 0.7], [17.0, 10.08, 0.78], [16.6, 10.37, 0.85], [16.4, 10.64, 0.9], [16.2, 11.0, 0.94], [16.1, 11.5, 0.97],
-  [16.0, 12.6, 1], [16.0, 13.62, 1], [15.93, 13.8, 1], [15.82, 13.93, 1], [15.66, 14.04, 1], [15.48, 14.1, 1], [15.3, 14.11, 1],
-  [14.36, 14.11, 0.96], [14.3, 14.09, 0.8], [14.17, 13.82, 0.35], [14.04, 14.09, 0.8], [13.98, 14.11, 0.96],      // fine seam between the two rings
-  [12.9, 14.11, 0.98], [12.8, 14.05, 0.96], [12.7, 13.97, 0.94], [12.58, 13.92, 0.92], [12.45, 13.91, 0.9],
-  [11.78, 13.91, 0.86], [11.4, 13.81, 0.8], [11.0, 13.71, 0.74], [10.6, 13.61, 0.68], [10.2, 13.51, 0.62], [9.91, 13.43, 0.56],
-  [9.9, 13.2, 0.5], [9.9, 12.0, 0.36], [9.9, 10.9, 0.26], [9.9, 9.76, 0.18],
-  [9.86, 9.74, 0.17], [8.0, 9.74, 0.16], [6.04, 9.74, 0.14], [6.0, 9.7, 0.12], [6.0, 8.2, 0.08], [6.0, 6.78, 0.05], [5.96, 6.76, 0.05], [0.01, 6.76, 0.05],
-];
-function barrel(seg = 220) {
-  const g = new THREE.LatheGeometry(BARREL.map(([r, z]) => new THREE.Vector2(r, z)), seg);
-  g.rotateX(Math.PI / 2);                               // lathe axis Y → lens axis Z
-  const n = BARREL.length, col = new Float32Array(g.attributes.position.count * 3);
-  for (let i = 0; i <= seg; i++) for (let j = 0; j < n; j++) { const k = (i * n + j) * 3; col[k] = col[k + 1] = col[k + 2] = BARREL[j][2]; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
 
 /** spherical cap pointing +Z with rim radius a and bulge height h */
 function dome(a, h, seg = 96) {
@@ -182,16 +137,17 @@ export class Product {
     this.swivel.add(this.body); this.root.add(this.swivel);
     this.state = { stand: stand ? 1 : 0, explode: 0, fan: 0, card: 0, leds: { camera: 1, mic: 1, wifi: 1 }, button: 0 };
 
-    /* ── shell ── */
-    this.mats = {
-      body: occluded(new THREE.MeshPhysicalMaterial({ color: 0x3a3a40, metalness: 0.0, roughness: 0.46, sheen: 0.9, sheenRoughness: 0.4, sheenColor: new THREE.Color(0x6b6b76), envMapIntensity: 1.25 }), { grain: 0.2, contact: 1 }),
-      barrel: occluded(new THREE.MeshPhysicalMaterial({ color: 0x3a3a40, metalness: 0.0, roughness: 0.46, sheen: 0.9, sheenRoughness: 0.4, sheenColor: new THREE.Color(0x6b6b76), envMapIntensity: 1.25 }), { grain: 0.2 }),   // same finish as the body
-      stand: occluded(new THREE.MeshPhysicalMaterial({ color: 0x36363c, metalness: 0.05, roughness: 0.44, sheen: 0.8, sheenRoughness: 0.42, sheenColor: new THREE.Color(0x66666f), envMapIntensity: 1.25 }), { grain: 0.2 }),
-    };
-    this.body.add(new THREE.Mesh(geo.body, this.mats.body));
-    this.body.add(new THREE.Mesh(barrel(), this.mats.barrel));
-    this.stand = new THREE.Group(); this.stand.add(new THREE.Mesh(geo.stand, this.mats.stand));
-    this.root.add(this.stand);
+    /* ── shell: the model's own meshes, sorted into the body (turns on the swivel), the stand, and the two glass elements ── */
+    this.mats = {}; this.glass = {};
+    this.stand = new THREE.Group(); this.root.add(this.stand);
+    for (const part of geo.parts) {
+      const mat = part.material.clone(); mat.envMapIntensity = 1.25;
+      const mesh = new THREE.Mesh(part.geometry, mat); mesh.name = part.name;
+      if (part.name === 'cam10003') { this.stand.add(mesh); this.mats.stand = mat; }
+      else if (part.name === 'cam12003') { mat.depthWrite = false; mesh.renderOrder = 4; this.glass.front = mesh; }
+      else if (part.name === 'cam7004') this.glass.inner = mesh;
+      else this.body.add(mesh);
+    }
 
     // soft contact shadow where the collar meets the body top
     this.contact = new THREE.Mesh(new THREE.CircleGeometry(15, 48), new THREE.MeshBasicMaterial({
@@ -223,34 +179,21 @@ export class Product {
     const layers = (this.layers = []);
     const layer = (name, z, out) => { const g = new THREE.Group(); g.position.z = z; g.userData = { name, z, out }; this.body.add(g); layers.push(g); return g; };
 
-    // 1 — front element: a bulging wide-angle glass
-    const g1 = layer('glass', 12.75, 54);
-    const front = new THREE.Mesh(dome(9.72, 2.9), glassMat(330, { ior: 1.62, env: 0.95, film: 0.6 })); front.renderOrder = 4;
-    g1.add(front, ring(9.74, 0.2, blackMetal));
-    const body1 = new THREE.Mesh(new THREE.CircleGeometry(9.7, 96), tint(0x0c1418, 0.0)); body1.position.z = -0.05; g1.add(body1);
-    this._glassBody = [body1];
-
-    // 2 — baffle + second element
-    const g2 = layer('element', 11.0, 41);
-    const second = new THREE.Mesh(dome(7.5, 1.5), glassMat(430, { ior: 1.6, env: 0.6, film: 0.45 })); second.renderOrder = 3;
-    const baffle = annulus(7.55, 9.86, matte); baffle.position.z = -0.02;
-    const body2 = new THREE.Mesh(new THREE.CircleGeometry(7.5, 96), tint(0x0c1418, 0.0)); body2.position.z = -0.05;
-    g2.add(second, baffle, ring(7.6, 0.16, bright), body2);
-    this._glassBody.push(body2);
+    // 1 — front element and 2 — the inner element: the model's own glass, each carried on a layer so the lens can be opened up
+    const g1 = layer('glass', 15.4, 54); this.glass.front.position.z = -15.4; g1.add(this.glass.front);
+    const g2 = layer('element', 14.3, 41); this.glass.inner.position.z = -14.3; g2.add(this.glass.inner);
+    this._glassBody = [];
 
     // 3 — the low-light filter: a thin coated plate with a warm, dichroic reflection
-    const g3 = layer('filter', 9.95, 28);
+    const g3 = layer('filter', 12.6, 28);
     const filter = new THREE.Mesh(dome(6.5, 0.55), glassMat(640, { ior: 1.6, env: 0.55, film: 0.7 })); filter.renderOrder = 2;
-    const stop = annulus(6.5, 9.86, matte); stop.position.z = -0.03;
+    const stop = annulus(6.5, 8.2, matte); stop.position.z = -0.03;
     const body3 = new THREE.Mesh(new THREE.CircleGeometry(6.5, 96), tint(0x2a0610, 0.0)); body3.position.z = -0.04;
     g3.add(filter, stop, ring(6.55, 0.14, blackMetal), body3);
     this._filterBody = body3;
 
-    // the deep parts sit in shadow; the shade clears when the lens is opened up
-    this._shade = new THREE.Mesh(new THREE.CircleGeometry(6.1, 64), tint(0x000000, 0.6)); this._shade.position.z = 9.72; this._shade.renderOrder = 1; this.body.add(this._shade);
-
     // 4 — the sensor
-    const g4 = layer('sensor', 7.0, 15.5);
+    const g4 = layer('sensor', 8.5, 15.5);
     const pcb = new THREE.Mesh(new THREE.CircleGeometry(5.85, 64), new THREE.MeshStandardMaterial({ color: 0x030806, metalness: 0.3, roughness: 0.7 }));
     const chip = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.72), new THREE.MeshPhysicalMaterial({ color: 0x05060a, metalness: 0.7, roughness: 0.22, iridescence: 0.55, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 300], envMapIntensity: 0.9 }));
     chip.position.z = 0.25;
@@ -312,9 +255,8 @@ export class Product {
       const ee = k * k * (3 - 2 * k);
       g.position.z = g.userData.z + ee * g.userData.out;
     });
-    this._glassBody.forEach((b) => { b.material.opacity = 0.2 * e; });
+    this.layers[2].visible = this.layers[3].visible = e > 0.02;                 // the filter and sensor are only drawn once the lens is opened
     this._filterBody.material.opacity = 0.42 * e;
-    this._shade.material.opacity = 0.6 * (1 - clamp(e * 3));
 
     // field of view
     this.fan.visible = (s.fanOpacity ?? 0) > 0.002;

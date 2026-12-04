@@ -14,6 +14,12 @@ class Tween {
   step(dt) { if (this.k >= 1) return this.v; if (this.delay > 0) { this.delay -= dt; return this.v; } this.k = Math.min(1, this.k + dt / this.dur); this.v = lerp(this.from, this.to, this.curve(this.k)); return this.v; }
 }
 
+/** the lens opening, as a circle on screen: the hero is masked to it, so the next scene is seen through the lens */
+const irisOf = (stage, k) => {
+  const host = stage.canvas.closest('.hero-sticky, .hero2'); if (!host) return () => {};
+  return (r) => { const on = r > 0.5; host.classList.toggle('iris', on); if (on) host.style.setProperty('--ir', r.toFixed(1)); };
+};
+
 const geo = await loadModel();
 document.documentElement.classList.add('model-ready');
 
@@ -25,7 +31,7 @@ if (HERO === 'v2') {
   const product = new Product(geo, { stand: false });
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
   const dust = haze(reduced ? 0 : 280); stage.scene.add(dust);
-  const cur = { y: -3, z: -0.6, rx: -1.25, ry: 0.5 }, zz = { v: null };
+  const cur = { y: -3, z: -0.6, rx: -1.25, ry: 0.5 }, zz = { v: null }, iris = irisOf(stage);
   let first = true;
 
   stage.onTick = (t, dt) => {
@@ -54,6 +60,7 @@ if (HERO === 'v2') {
     pivot.position.set(0, lerp(cur.y, 0, k1) + Math.sin(t * 0.8) * 0.016 * idle * mPos * calm, lerp(cur.z, 0, k1));
     pivot.rotation.set(lerp(cur.rx, 0, k1) + Math.sin(t * 0.55) * 0.01 * idle * calm, lerp(cur.ry, 0, k1) + Math.sin(t * 0.4) * 0.028 * idle * mPos * calm, 0);
     stage.camera.position.set(0, 0, zz.v);
+    iris(zp > 0.5 ? (bore / Math.max(0.05, zz.v - boreZ) / tan) * (stage.h / 2) * inOut(map(zp, 0.5, 0.58)) : 0);
 
     // brightest while the lens faces the beam; eases off as the camera turns to you
     stage.lights.spot.intensity = lerp(150, 110, mRot) * (0.4 + 0.6 * load);
@@ -134,7 +141,7 @@ if (HERO === '2') {
   let offK = -1, standK = -1;
   const place = (w, h, k = 0) => { if (w > 900) stage.camera.setViewOffset(w, h, -w * 0.2 * (1 - k), 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
   stage.onResize = (w, h) => place(w, h, Math.max(0, offK)); place(stage.w, stage.h);
-  const z = { v: null };
+  const z = { v: null }, iris = irisOf(stage);
   stage.onTick = (t, dt) => {
     const wide = stage.w > 900, intro = reduced ? 1 : settle(clamp((performance.now() - t0) / 2600));
     // scrolling off the first fold: turn to face the lens, push in, then through the bore (the page goes black as it opens)
@@ -149,6 +156,7 @@ if (HERO === '2') {
     z.v = z.v == null ? zt : damp(z.v, zt, 9, dt);
     pivot.rotation.set(cur.rx, cur.ry, 0); pivot.position.set(0, cur.y + Math.sin(t * 0.8) * 0.012 * calm, 0);
     stage.camera.position.z = z.v;
+    iris(zp > 0.62 ? (bore / Math.max(0.05, z.v - boreZ) / tan) * (stage.h / 2) * inOut(map(zp, 0.62, 0.7)) : 0);
     if (Math.abs(k1 - offK) > 0.002) { offK = k1; place(stage.w, stage.h, k1); }
     const sk = Math.round(clamp(1 - k1 * 2.5) * 50) / 50; if (sk !== standK) { standK = sk; product.setStand(sk); }
     product.update(t);

@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>New camera model</title>
+<style>html,body{margin:0;height:100%;background:#0b0b0d;color:#aaa;font:12px system-ui}canvas{display:block;width:100%;height:100%}#i{position:fixed;left:12px;top:10px;white-space:pre}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><canvas id="c"></canvas><div id="i"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const c=document.getElementById('c'), r=new THREE.WebGLRenderer({canvas:c,antialias:true}); r.setPixelRatio(1); r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene(); s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture; s.background=new THREE.Color(0x0b0b0d);
+const cam=new THREE.PerspectiveCamera(30,1,0.1,1000);
+const dl=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); const gl=new GLTFLoader().setDRACOLoader(dl);
+const q=new URLSearchParams(location.search), az=+(q.get('az')||0.6), el=+(q.get('el')||0.25);
+gl.load('../assets/model/drivecam-new.glb',(g)=>{ s.add(g.scene); const b=new THREE.Box3().setFromObject(g.scene), sz=b.getSize(new THREE.Vector3()), ct=b.getCenter(new THREE.Vector3());
+ const d=Math.max(sz.x,sz.y,sz.z)*2.6; const rs=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}; rs(); addEventListener('resize',rs);
+ cam.position.set(ct.x+Math.sin(az)*Math.cos(el)*d, ct.y+Math.sin(el)*d, ct.z+Math.cos(az)*Math.cos(el)*d); cam.lookAt(ct);
+ let names=[]; g.scene.updateMatrixWorld(true); g.scene.traverse(o=>{if(o.isMesh){const bb=new THREE.Box3().setFromObject(o); names.push(o.name+' '+o.material.name+' min '+bb.min.toArray().map(v=>v.toFixed(3)).join(',')+' max '+bb.max.toArray().map(v=>v.toFixed(3)).join(','))}});
+ document.getElementById('i').textContent='size '+sz.toArray().map(v=>v.toFixed(2)).join(' x ')+'\n'+names.join('\n'); r.render(s,cam); window.__ready=1;
+ (function loop(){ requestAnimationFrame(loop); r.render(s,cam); })();
+},undefined,(e)=>{document.getElementById('i').textContent='ERR '+e.message});
+</script></body></html>

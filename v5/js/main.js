@@ -44,7 +44,8 @@ const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
 const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 1.45 }, { id: 'lock', w: 1.65 }, { id: 'cover', w: 1.35 }, { id: 'see', w: 1.3 }];
-document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100) + 'vh';
+const OV = 0.95;                                           // Highlights sits pinned under the first fold for this many screens, so the lens opens onto it in place
+document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100 + OV * 100) + 'vh';
 
 /* ═══════════════════════════ smoothed scroll engine ═══════════════════════════
  * Scroll-linked scenes read a damped copy of scrollY, which gives scrubbed
@@ -69,23 +70,23 @@ const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
 
 function render(y) {
   // HIGHLIGHTS — progress through the continuous shot
-  hxState.p = clamp((y - L.hx.top) / Math.max(1, L.hx.h - L.vh));
+  hxState.p = clamp((y - L.hx.top - OV * L.vh) / Math.max(1, L.hx.h - L.vh - OV * L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const raw = pin(L.hero, y), hp = clamp(raw / 0.62), zp = map(raw, 0.62, 1);   // the rise and turn, then the push into the lens
+    const raw = pin(L.hero, y), zp = raw;   // scrolling only pushes into the lens; the rise and turn plays by itself on load
+    const hp = reduced ? 1 : clamp((performance.now() - heroState.loadedAt - 300) / 3000);
     heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
     el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
     el.heroSticky.style.setProperty('--floor', (ease.apple(map(hp, 0.5, 0.9)) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
     el.heroSticky.style.setProperty('--zq', map(zp, 0, 0.12).toFixed(4));
-    el.heroSticky.style.setProperty('--zb', ease.apple(map(zp, 0.9, 1)).toFixed(4));
     if (el.heroEnd) { const endOn = el.heroEnd.classList.contains('on'); if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on'); }
   }
   if (L.h2 && !reduced) {                                  // the zoom into the lens: copy leaves first, black arrives last
     const zp = pin(L.h2, y); zoomState.p = zp;
     el.h2s.style.setProperty('--zc', map(zp, 0.02, 0.2).toFixed(4));
-    el.h2s.style.setProperty('--zb', ease.apple(map(zp, 0.9, 1)).toFixed(4));
   }
+  if (L.hero || L.h2) { const hl = document.getElementById('highlights'), hide = zoomState.p < (L.hero ? 0.5 : 0.62); if (hl.dataset.cover !== String(hide)) { hl.dataset.cover = String(hide); hl.style.visibility = hide ? 'hidden' : ''; } }   // the road scene waits behind the camera until the lens opens onto it
   const gone = clamp(y / L.vh); if (gone !== foldState.p) { foldState.p = gone; el.foldSec?.style.setProperty('--fp', gone.toFixed(4)); }
   const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.h2 ? L.h2.top + L.h2.h - L.vh * 0.6 : L.vh * 0.7;
   el.localnav.classList.toggle('show', y > foldEnd);

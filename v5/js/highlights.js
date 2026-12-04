@@ -66,6 +66,9 @@ export async function initHighlights({ progress, beats }) {
   const rail = $$('.hx-rail li'), numFov = $('[data-hx-num="fov"]');
   const total = beats.reduce((s, b) => s + b.w, 0);
   section.classList.add('ready');
+  // the first beat is the view through the lens (3D, windscreen), lifting out to this 2D top-down scene; if it can't load, the top-down scene opens the section as before
+  let pov = null; const povCanvas = $('canvas.hx-pov');
+  if (false && povCanvas) import('./pov.js').then((m) => m.createPov(povCanvas)).then((p) => { pov = p; }).catch((e) => console.warn('[DriveCam] lens view unavailable', e));
 
   /* ── layout, in CSS pixels ── */
   const V = { W: 0, H: 0, dpr: 1, s: 40, cx: 0, ey: 0 };
@@ -213,9 +216,9 @@ export async function initHighlights({ progress, beats }) {
   /* 1440p: the left of a moving line is the footage at a poor quality (soft, blocky, grey, grainy); the right is sharp. Scrolling pulls the line left. */
   const small = document.createElement('canvas'), sctx = small.getContext('2d');
   const noise = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), id = x.createImageData(128, 128); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } x.putImageData(id, 0, 0); return c; })();
-  const splitFX = (frac) => {
+  const splitFX = (frac, src = canvas) => {
     const cw = canvas.width, ch = canvas.height, dx = Math.round(V.W * frac * V.dpr), px = 7 * V.dpr;
-    small.width = Math.ceil(cw / px); small.height = Math.ceil(ch / px); sctx.imageSmoothingEnabled = true; sctx.drawImage(canvas, 0, 0, cw, ch, 0, 0, small.width, small.height);
+    small.width = Math.ceil(cw / px); small.height = Math.ceil(ch / px); sctx.imageSmoothingEnabled = true; sctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, small.width, small.height);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, dx, ch); ctx.clip();
     ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, small.width, small.height, 0, 0, cw, ch);
     ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.75; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, dx, ch);
@@ -271,6 +274,19 @@ export async function initHighlights({ progress, beats }) {
 
     if (!reduced) zEgo += CRUISE * st.vf * dt;
     const sh = 0;
+
+    // the lens view: windscreen for the first beat, lifting out of the car at the start of the second; the 2D scene fades in over its last part
+    let top = 1;
+    if (pov) {
+      const lift = id === 'video' ? 0 : id === 'fov' ? io3(map(t, 0, 0.32)) : 1;
+      top = map(lift, 0.7, 1); canvas.style.opacity = id === 'video' ? 1 : top.toFixed(3);
+      if (lift < 0.999) pov.frame(dt, lift);
+      if (top < 0.002) {
+        ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.clearRect(0, 0, V.W, V.H);
+        if (st.split > 0.001) splitFX(st.split, pov.canvas);
+        return;
+      }
+    } else canvas.style.opacity = 1;
 
     ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     ctx.save(); const pz = (1 + 0.018 * st.kick) * Math.exp(st.zoom * Math.log(11)), zy = V.ey - 0.7 * V.s; ctx.translate(V.cx, zy); ctx.scale(pz, pz); ctx.translate(-V.cx, -zy);   // a small punch at impact; at the end the view pushes into the camera   // a small punch at the moment of impact
