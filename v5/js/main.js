@@ -356,18 +356,19 @@ $$('.faq-list details').forEach((d) => {
 /* ═══════════════════════════ proof: one timeline, three moments ═══════════════════════════ */
 (() => {
   const root = $('[data-ptl]'); if (!root) return;
-  const segs = $$('.ptl-strip i', root), chips = $$('.ptl-chips span', root), imgs = $$('.ptl-frame img', root), cap = $('.ptl-cap', root);
+  const segs = $$('.ptl-strip i', root), chips = $$('.ptl-chips span', root), cap = $('.ptl-cap', root);
   const time = $('[data-ptl-time]', root), tag = $('[data-ptl-tag]', root), stamp = $('[data-ptl-stamp]', root), h = $('[data-ptl-h]', root), p = $('[data-ptl-p]', root);
   const S = [
     { at: 5,  time: '03 DEC 22:31:08', tag: 'Signal · Green', amber: false, stamp: 'Crossed on green · on record', h: 'Wrong challan.', p: 'The challan says red. Your footage says green.' },
     { at: 12, time: '03 DEC 18:07:44', tag: 'Hard brake', amber: false, stamp: 'Cut in, then braked · on record', h: 'The cut-in.', p: 'They cut in and slammed the brakes. Your footage shows the lane change and the gap.' },
     { at: 19, time: '03 DEC 21:15:30', tag: 'Impact detected · Clip locked', amber: true, stamp: 'Impact detected · protected from being recorded over', h: 'The other driver’s story.', p: 'They say you hit them. Your footage shows who moved.' },
   ];
-  let cur = -1, timer = 0, manual = false, inView = false;
+  let cur = -1, timer = 0, manual = false, inView = false, scene = null;
+  fontsReady.then(() => import('./proof.js')).then((m) => m.initProofScenes($('.ptl-canvas', root))).then((sc) => { scene = sc; if (cur >= 0) sc.set(cur); }).catch((e) => console.warn('[DriveCam] proof scenes unavailable', e));
   const show = (k) => {
     if (k === cur) return; const first = cur < 0; cur = k;
     chips.forEach((c, i) => c.setAttribute('aria-selected', i === k));
-    imgs.forEach((im, i) => im.classList.toggle('on', i === k));
+    scene?.set(k);
     segs.forEach((sg, i) => sg.classList.toggle('lock', i === S[k].at));
     time.textContent = S[k].time; tag.textContent = S[k].tag; tag.classList.toggle('amber', S[k].amber);
     const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
