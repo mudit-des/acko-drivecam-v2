@@ -31,7 +31,7 @@ const gained = (t) => { let a = 0; const n = 24; for (let i = 0; i < n; i++) a +
 
 /** every moving part of the scene for one beat at progress t (0..1). Values meet at the beat boundaries. */
 function stateAt(id, t) {
-  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, markA: 1, split: 0, film: 0, zoom: 0 };
+  const s = { h: 14, cone: 1, view: 0, arc: 0, vf: 1, a: { x: -LANE, y: 9 }, m: { x: LANE, y: 6.5, head: 0, steer: 0 }, burst: 0, ring: 0, chip: 0, fade: 1, dim: 0, shield: 0, box: 0, lit: false, brake: 0, mBrake: 0, jolt: 0, since: 0, kick: 0, egoX: 0, mark: 0, markA: 1, split: 0, film: 0, zoom: 0 };
   if (id === 'video') { s.vf = 0.35 + 0.65 * map(t, 0, 0.3); s.cone = map(t, 0, 0.2); s.view = 0; s.split = 1 - io3(map(t, 0.1, 0.9)); }
   else if (id === 'fov') { s.h = lerp(14, 78, io3(map(t, 0.2, 0.8))); s.arc = map(t, 0.3, 0.5) * (1 - map(t, 0.9, 1)); }
   else if (id === 'lock') {
@@ -48,7 +48,7 @@ function stateAt(id, t) {
     // the traffic comes back, the car pulls away again, the view opens wide and becomes the dashcam's footage frame
     const d = 22 * (gained(1) + 1 + 0.6 * t); s.lit = true; s.mark = 1; s.markA = 1 - io3(map(t, 0, 0.3));
     s.vf = io3(map(t, 0.05, 0.4)); s.fade = io3(map(t, 0.1, 0.4)); s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d;
-    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = 0; s.dim = 0; s.zoom = io3(map(t, 0.58, 1));
+    s.h = lerp(14, 78, io3(map(t, 0.15, 0.6))); s.cone = io3(map(t, 0.1, 0.35)); s.arc = map(t, 0.5, 0.65) * (1 - map(t, 0.85, 1)); s.film = 0; s.dim = 0; s.zoom = 0; s.box = io3(map(t, 0.6, 0.97));
   } else {
     const d = 22 * (gained(1) + t); s.h = lerp(14, 0, io3(map(t, 0, 0.3))); s.cone = 1 - map(t, 0, 0.3); s.lit = true; s.vf = 0;
     s.a.y = 9 + d; s.m.x = LANE; s.m.y = 8 + d; s.fade = 1 - map(t, 0, 0.3); s.chip = 1 - map(t, 0, 0.3);
@@ -104,6 +104,30 @@ export async function initHighlights({ progress, beats }) {
     }
   };
   new ResizeObserver(layout).observe(sticky); layout();
+
+  /* the last beat shrinks the scene into a box that lands exactly where Proof's footage frame sits, then becomes it.
+     The Proof section is pulled up under the end of this one so the two line up at the moment this section lets go. */
+  const story = document.getElementById('story'), pframe = story && story.querySelector('.ptl-frame');
+  const dock = { x: 0, y: 0, w: 0, h: 0, ok: false };
+  const boxEl = document.createElement('div'); boxEl.className = 'hx-box'; boxEl.setAttribute('aria-hidden', 'true'); sticky.appendChild(boxEl);
+  const layoutDock = () => {
+    if (!story || !pframe || !V.H) return;
+    const fr = pframe.getBoundingClientRect(), sr = story.getBoundingClientRect(); if (!fr.width) return;
+    const off = fr.top - sr.top, top = Math.max(110, V.H - fr.height - 28);
+    Object.assign(dock, { x: fr.left, y: top, w: fr.width, h: fr.height, ok: true });
+    story.style.marginTop = `-${Math.round(V.H + off - top)}px`;
+  };
+  new ResizeObserver(layoutDock).observe(document.documentElement); addEventListener('load', layoutDock); layoutDock();
+  const shrink = (box) => {
+    const c = canvas.style;
+    if (box < 0.001 || !dock.ok) { c.transform = ''; c.clipPath = ''; boxEl.style.opacity = 0; return; }
+    const { W, H } = V, asp = dock.w / dock.h, sw = Math.min(W, H * asp), sh = sw / asp, sx = clamp(V.cx - sw / 2, 0, W - sw), sy = clamp(V.ey - 0.74 * sh, 0, H - sh);
+    const D = { x: lerp(0, dock.x, box), y: lerp(0, dock.y, box), w: lerp(W, dock.w, box), h: lerp(H, dock.h, box) }, k = D.w / lerp(W, sw, box);
+    const S = { x: lerp(0, sx, box), y: lerp(0, sy, box), w: lerp(W, sw, box) }; S.h = S.w * D.h / D.w; const r = 18 * box;
+    c.transformOrigin = '0 0'; c.transform = `translate(${(D.x - S.x * k).toFixed(2)}px, ${(D.y - S.y * k).toFixed(2)}px) scale(${k.toFixed(5)})`;
+    c.clipPath = `inset(${S.y.toFixed(1)}px ${(W - S.x - S.w).toFixed(1)}px ${(H - S.y - S.h).toFixed(1)}px ${S.x.toFixed(1)}px round ${(r / k).toFixed(2)}px)`;
+    Object.assign(boxEl.style, { left: D.x + 'px', top: D.y + 'px', width: D.w + 'px', height: D.h + 'px', borderRadius: r + 'px', opacity: box });
+  };
 
   const goTo = (id) => { const b = beats.findIndex((x) => x.id === id); let a = 0; for (let j = 0; j < b; j++) a += beats[j].w; window.scrollTo({ top: section.offsetTop + ((a + beats[b].w * 0.62) / total) * (section.offsetHeight - innerHeight), behavior: reduced ? 'auto' : 'smooth' }); };
   rail.forEach((li) => { li.addEventListener('click', () => goTo(li.dataset.beat)); li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(li.dataset.beat); } }); });
@@ -255,7 +279,11 @@ export async function initHighlights({ progress, beats }) {
   const frame = (now) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!visible || !V.W || !grain) return;
+    if (!visible) {                                          // scrolled clear past (or above): leave the handoff in its settled state, never half-way
+      if (story) { const done = progress() > 0.999; story.style.setProperty('--dock', done ? '1' : '0'); if (done) { canvas.style.opacity = 0; boxEl.style.opacity = 0; } }
+      return;
+    }
+    if (!V.W || !grain) return;
 
     pS = first ? progress() : (Math.abs(progress() - pS) < 1e-4 ? progress() : damp(pS, progress(), 16, dt)); first = false;
     let u = pS * total, i = 0; while (i < beats.length - 1 && u > beats[i].w) { u -= beats[i].w; i++; }
@@ -267,7 +295,7 @@ export async function initHighlights({ progress, beats }) {
       loopBar.style.setProperty('--lk', lk.toFixed(3));
     }
     for (const key in arts) { // the words are scrubbed too: they come in and go out with the scroll
-      const on = key === id, e = on ? io3(map(t, 0, 0.16)) * (id === 'cover' ? 1 : 1 - io3(map(t, 0.84, 1))) : 0, st2 = arts[key].style;
+      const on = key === id, e = on ? io3(map(t, 0, 0.16)) * (id === 'cover' ? 1 : id === 'see' ? 1 - io3(map(t, 0.48, 0.64)) : 1 - io3(map(t, 0.84, 1))) : 0, st2 = arts[key].style;
       st2.opacity = e.toFixed(3); st2.transform = `translate3d(0, calc(-50% + ${((1 - e) * (on && t > 0.5 ? -22 : 22)).toFixed(1)}px), 0)`; st2.visibility = e > 0.002 ? 'visible' : 'hidden';
     }
         prevId = id; prevT = t; shake = Math.max(0, shake - dt);
@@ -314,6 +342,9 @@ export async function initHighlights({ progress, beats }) {
     if (st.zoom > 0.5) { ctx.fillStyle = `rgba(0,0,0,${io3(map(st.zoom, 0.55, 1))})`; ctx.fillRect(0, 0, V.W, V.H); }   // the lens goes dark as we arrive
     if (st.split > 0.001) splitFX(st.split);
     filmFrame(st);
+    const handoff = id === 'see' ? map(t, 0.97, 1) : 0;     // the box hands over to Proof's own frame
+    shrink(id === 'see' ? st.box : 0); canvas.style.opacity = 1 - handoff; if (rail[0]) rail[0].parentElement.style.opacity = 1 - st.box;
+    if (story) story.style.setProperty('--dock', handoff.toFixed(3));
 
     const deg = Math.round(id === 'fov' ? st.h * 2 : 156); if (numFov && deg !== lastDeg) { lastDeg = deg; numFov.textContent = deg; }
   };

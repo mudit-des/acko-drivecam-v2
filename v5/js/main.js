@@ -207,10 +207,19 @@ function swapCaption(node, html) {
     // the lens shows its layers first, then opens the field of view by itself
     if (active?.dataset.feature === 'lens' && sub === 'layers' && !reduced) auto = setTimeout(() => { sub = 'fov'; syncSub(); emit(); }, 5200);
   };
-  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => select(it)));
+  /* the carousel: Lens, Flips 360°, microSD, Controls open one after another while the viewer is on screen.
+     A click takes over; it carries on after a pause. */
+  let tour = 0, manual = false, seen = false;
+  const dwell = (it) => (it?.dataset.feature === 'lens' ? 10500 : 7000);
+  const step = () => {
+    clearTimeout(tour); if (reduced || !seen) return;
+    tour = setTimeout(() => { const next = items[(items.indexOf(active) + 1) % items.length]; if (next !== active) select(next); step(); }, manual ? 12000 : active ? dwell(active) : 2200);
+  };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) step(); else clearTimeout(tour); }, { threshold: 0.35 }).observe(root);
+  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => { manual = true; select(it); step(); }));
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub]'); if (!b) return;
-    clearTimeout(auto); sub = b.dataset.sub; syncSub(); emit();
+    clearTimeout(auto); sub = b.dataset.sub; syncSub(); emit(); manual = true; step();
   });
   $('.viewer-close', root).addEventListener('click', () => { if (active) select(active); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) select(active); });
@@ -374,9 +383,9 @@ $$('.faq-list details').forEach((d) => {
     const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
     if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 180); }
   };
-  const arm = () => { clearTimeout(timer); if (manual || reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, 6500); };
+  const arm = () => { clearTimeout(timer); if (reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, manual ? 11000 : 8400); };   // one pass of the scene, then the next; after a click it waits longer, then carries on
   chips.forEach((c, i) => {
-    const go = () => { manual = true; clearTimeout(timer); show(i); };
+    const go = () => { manual = true; show(i); arm(); };
     c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) arm(); else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
