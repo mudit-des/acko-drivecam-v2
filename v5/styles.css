@@ -1243,11 +1243,11 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 /* ==========================================================================
    The app — a finger taps through the real screens on a phone
    ========================================================================== */
-.appx { background: #000; padding: 0; height: 560svh; }
-.appx-pin { --amber: #ffb340; position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; background: #000; perspective: 1600px; isolation: isolate; }
-.appx-h { position: absolute; left: var(--gutter); top: clamp(76px, 11svh, 120px); z-index: 4; }
+.appx { background: #000; padding: 0; }
+.appx-pin { --amber: #ffb340; position: relative; height: min(100svh, 860px); min-height: 600px; overflow: hidden; background: #000; perspective: 1600px; isolation: isolate; }
+.appx-h { position: absolute; left: var(--gutter); top: clamp(36px, 6svh, 64px); z-index: 4; }
 .appx-glow { position: absolute; left: 50%; top: 54%; width: min(62vw, 760px); aspect-ratio: 1.2; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(150,150,170,.24), rgba(70,70,80,.12) 55%, transparent 78%); }
-.appx-rig { position: absolute; left: 50%; top: max(96px, 12svh); height: min(74svh, 640px); aspect-ratio: .492; transform: translateX(-4%); z-index: 3; transform-style: preserve-3d; }
+.appx-rig { position: absolute; left: 50%; top: max(84px, 11svh); height: min(70svh, 600px); aspect-ratio: .492; transform: translateX(-4%); z-index: 3; transform-style: preserve-3d; }
 .appx-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s var(--ease); }
 .appx-float { position: absolute; inset: 0; animation: appx-float 7s ease-in-out infinite; }
 @keyframes appx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -1276,7 +1276,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 
 /* the step list, right */
 .appx-rail { position: absolute; right: var(--gutter); top: 50%; transform: translateY(-62%); z-index: 4; list-style: none; padding: 0; margin: 0; width: min(230px, 18vw); counter-reset: s; }
-.appx-rail li { counter-increment: s; display: flex; gap: 12px; padding: 10px 0 10px 16px; border-left: 2px solid rgba(255,255,255,.14); font-size: 15px; color: rgba(245,245,247,.38); transition: color .35s, border-color .35s; }
+.appx-rail li { cursor: pointer; counter-increment: s; display: flex; gap: 12px; padding: 10px 0 10px 16px; border-left: 2px solid rgba(255,255,255,.14); font-size: 15px; color: rgba(245,245,247,.38); transition: color .35s, border-color .35s; }
 .appx-rail li::before { content: "0" counter(s); font-size: 11px; line-height: 22px; width: 20px; font-variant-numeric: tabular-nums; }
 .appx-rail li.done { color: rgba(245,245,247,.6); border-color: rgba(255,255,255,.4); }
 .appx-rail li.on { color: #fff; border-color: #fff; }
@@ -1295,8 +1295,8 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 }
 /* phones: phone on top, the caption and a story bar below */
 @media (max-width: 860px) {
-  .appx-h { top: 72px; font-size: 26px; }
-  .appx-rig { top: 124px; height: min(50svh, 440px); transform: translateX(-50%); }
+  .appx-h { top: 36px; font-size: 26px; }
+  .appx-rig { top: 92px; height: min(50svh, 440px); transform: translateX(-50%); }
   .appx-glow { top: 36%; width: 110vw; }
   .appx-copy { left: 24px; right: 24px; top: auto; bottom: 74px; width: auto; transform: none; }
   .appx-t { font-size: 30px; margin: 8px 0; }

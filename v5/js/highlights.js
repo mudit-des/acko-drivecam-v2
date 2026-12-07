@@ -107,7 +107,7 @@ export async function initHighlights({ progress, beats }) {
 
   /* the last beat shrinks the scene into a box that lands exactly where Proof's footage frame sits, then becomes it.
      The Proof section is pulled up under the end of this one so the two line up at the moment this section lets go. */
-  const story = document.getElementById('story'), pframe = story && story.querySelector('.ptl-frame');
+  const story = null, pframe = null;   // the Sees-what-you-saw hand-off into Proof is gone: this section just ends and the page scrolls on
   const dock = { x: 0, y: 0, w: 0, h: 0, ok: false, S: null };
   const pcv = story && story.querySelector('.ptl-canvas');   // Proof's own canvas: the shrinking box turns into its first story
   const boxEl = document.createElement('div'); boxEl.className = 'hx-box'; boxEl.setAttribute('aria-hidden', 'true'); sticky.appendChild(boxEl);

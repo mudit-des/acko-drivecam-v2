@@ -43,7 +43,7 @@ const HERO = document.documentElement.dataset.hero || 'v2';
 const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
-const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 1.45 }, { id: 'lock', w: 1.65 }, { id: 'cover', w: 1.35 }, { id: 'see', w: 1.3 }];
+const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 1.45 }, { id: 'lock', w: 1.65 }, { id: 'cover', w: 1.35 }];
 const OV = 0.95;                                           // Highlights sits pinned under the first fold for this many screens, so the lens opens onto it in place
 document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100 + OV * 100) + 'vh';
 
@@ -418,7 +418,6 @@ $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HER
    Plays only while the section is on screen. Reduced motion gets the trips screen, still. */
 (() => {
   const root = $('#appx'); if (!root) return;
-  const sec = root.closest('section');
   const scr = $('.appx-scr', root), imgs = $$('img', scr), fg = $('.appx-finger', root), rp = $('.appx-ripple', root);
   const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), rail = $$('.appx-rail li', root), tilt = $('.appx-tilt', root);
   const tt = $('.appx-t', root), pp = $('.appx-p', root), copy = $('.appx-copy', root);
@@ -453,12 +452,18 @@ $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HER
     fg.classList.add('tap'); await wait(160); fg.classList.remove('tap'); fg.style.opacity = 0; if (id !== run) return;
     paint(j);
   };
-  const sync = () => {
-    const r = sec.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - innerHeight)), j = Math.min(STEPS.length - 1, Math.floor(p * STEPS.length));
-    if (j !== k) { const from = k; k = j; go(j, from); }
-  };
-  paint(0);
-  addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); sync();
+  // plays on its own while on screen: one step every couple of seconds, then round again; the step list is clickable
+  const DWELL = [2400, 2300, 2300, 2300, 2100, 2800];
+  let loop = 0;
+  async function play(id, j0) {
+    for (let j = j0; id === loop; j = (j + 1) % STEPS.length) {
+      const from = k; k = j; go(j, from);
+      await wait(DWELL[j] + (STEPS[j].tap && from === j - 1 ? 560 : 0));
+    }
+  }
+  paint(0); k = 0;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { k = -1; play(++loop, 0); } else { loop++; run++; fg.style.opacity = 0; } }, { threshold: 0.45 }).observe(root);
+  rail.forEach((li, i) => { li.addEventListener('click', () => { k = -1; play(++loop, i); }); });
 
   if (matchMedia('(hover: hover)').matches) {
     root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
