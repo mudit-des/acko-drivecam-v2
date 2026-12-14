@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Set it up | ACKO DriveCam</title>
+  <meta name="description" content="Set up your ACKO DriveCam in about 15 minutes. Watch the full walkthrough or jump to the step you need." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="Set it up | ACKO DriveCam" />
+  <meta property="og:description" content="A dashcam that comes with ACKO car insurance. Join early access." />
+
+  <link rel="preconnect" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev" crossorigin />
+  <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
+  <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
+  <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+  <style>   /* setup page only */
+  body { background: #000; color: #f5f5f7; }
+  .localnav-links a.active { color: #fff; }
+
+  .su { width: min(1200px, 100% - 48px); margin: 0 auto; }
+  .su-top { padding: clamp(120px, 14vw, 180px) 0 clamp(40px, 5vw, 64px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 4vw, 64px); align-items: center; }
+  @media (max-width: 900px) { .su-top { grid-template-columns: 1fr; padding-top: 110px; } }
+  .su-kick { font-size: 15px; font-weight: 600; color: #926ff3; margin-bottom: 14px; }
+  .su-h { font-size: clamp(38px, 4.6vw, 68px); font-weight: 600; line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
+  .su-p { margin-top: 18px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; color: var(--text-2); max-width: 30em; }
+  .su-facts { margin-top: 28px; display: grid; gap: 12px; }
+  .su-facts li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #d6d6db; }
+  .su-facts .ic { width: 36px; height: 36px; flex: none; border-radius: 11px; background: rgba(146,111,243,.16); box-shadow: inset 0 0 0 1px rgba(146,111,243,.28); display: grid; place-items: center; }
+  .su-facts svg { width: 18px; height: 18px; fill: none; stroke: #c4b0ff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .su-cta { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .su-cta .ghost { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); font-size: 15px; font-weight: 600; }
+  .su-cta .ghost:hover { border-color: rgba(255,255,255,.4); }
+
+  .vid { position: relative; display: block; border-radius: 24px; overflow: hidden; background: #111; aspect-ratio: 16 / 9; isolation: isolate; border: 1px solid var(--hairline); }
+  .vid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+  .vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05) 40%, rgba(0,0,0,.7)); }
+  .vid:hover img { transform: scale(1.03); }
+  .play { position: absolute; z-index: 2; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; transition: transform .3s var(--ease); }
+  .play::before { content: ""; margin-left: 4px; border-style: solid; border-width: 11px 0 11px 18px; border-color: transparent transparent transparent #000; }
+  .vid:hover .play { transform: scale(1.06); }
+  .dur { position: absolute; z-index: 2; right: 14px; bottom: 12px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.72); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .yt { position: absolute; z-index: 2; left: 16px; bottom: 14px; font-size: 13px; color: rgba(255,255,255,.85); display: flex; align-items: center; gap: 8px; }
+  .yt i { width: 22px; height: 16px; border-radius: 4px; background: #ff0033; position: relative; }
+  .yt i::after { content: ""; position: absolute; left: 8px; top: 4px; border-style: solid; border-width: 4px 0 4px 7px; border-color: transparent transparent transparent #fff; }
+  .feat .play { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+  .feat .play::before { border-width: 14px 0 14px 23px; }
+  .feat-cap { margin-top: 14px; display: flex; justify-content: space-between; gap: 16px; font-size: 15px; color: var(--text-2); }
+  .feat-cap b { color: #fff; font-weight: 600; }
+
+  .su-list { padding: clamp(40px, 5vw, 72px) 0 clamp(72px, 8vw, 120px); border-top: 1px solid var(--hairline); }
+  .su-list-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .su-list-h h2 { font-size: clamp(26px, 2.6vw, 36px); font-weight: 600; letter-spacing: -0.02em; }
+  .su-list-h span { font-size: 14px; color: var(--text-2); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr 1fr; gap: 22px 12px; } }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  .card .vid { border-radius: 18px; }
+  .card .play { width: 48px; height: 48px; margin: -24px 0 0 -24px; opacity: 0; transform: scale(.9); transition: opacity .3s var(--ease), transform .3s var(--ease); }
+  .card .play::before { border-width: 8px 0 8px 13px; margin-left: 3px; }
+  .card:hover .play, .card:focus-visible .play { opacity: 1; transform: none; }
+  @media (hover: none) { .card .play { opacity: 1; transform: none; } }
+  .card { display: block; }
+  .card-n { margin-top: 14px; font-size: 13px; font-weight: 600; color: #926ff3; }
+  .card-t { margin-top: 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .card-p { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+  .help { margin-bottom: clamp(72px, 8vw, 120px); border-radius: 28px; background: linear-gradient(180deg, #1c1a22, #141416); border: 1px solid var(--hairline); padding: clamp(28px, 3.4vw, 48px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+  .help h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -0.02em; }
+  .help p { margin-top: 6px; color: var(--text-2); font-size: 15px; }
+  .help .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .help a.pill { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: #000; border: 1px solid rgba(255,255,255,.14); font-size: 15px; font-weight: 600; }
+  .help a.pill:hover { border-color: rgba(255,255,255,.35); }
+  .card-t { margin-top: 12px; }
+  .card-n + .card-t { margin-top: 4px; }
+  .su-list + .su-list { border-top: 0; padding-top: 0; }
+  .su-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 28px; }
+  .su-chip { height: 36px; padding: 0 16px; border-radius: 999px; background: #000; color: var(--text-2); border: 1px solid rgba(255,255,255,.14); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: color .3s var(--ease), border-color .3s var(--ease), background .3s var(--ease); }
+  .su-chip:hover { color: #fff; border-color: rgba(255,255,255,.32); }
+  .su-chip[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+  .card[hidden] { display: none; }
+  .yt-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity .35s var(--ease); }
+  .yt-modal.open { opacity: 1; }
+  .yt-modal .frame { width: min(1100px, 100%, calc((100svh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgba(0,0,0,.6); transform: scale(.96); transition: transform .45s var(--ease); }
+  .yt-modal.open .frame { transform: none; }
+  .yt-modal iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .yt-modal .x { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+  .yt-modal .x:hover { background: rgba(255,255,255,.22); }
+</style>
+  <script type="module">import { initFooter } from './js/footer.js'; initFooter();</script>
+  <script type="module">
+    // topic filter
+    const chips = [...document.querySelectorAll('.su-chip')], cards = [...document.querySelectorAll('[data-fix-grid] .card')], count = document.querySelector('[data-fix-count]');
+    chips.forEach((c) => c.addEventListener('click', () => {
+      chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      let n = 0; cards.forEach((k) => { const on = c.dataset.filter === 'all' || k.dataset.topic === c.dataset.filter; k.hidden = !on; n += on; });
+      count.textContent = `${n} video${n === 1 ? '' : 's'}`;
+    }));
+    // play in a lightbox instead of leaving the page
+    let last = null;
+    const close = () => { const m = document.querySelector('.yt-modal'); if (!m) return; m.classList.remove('open'); setTimeout(() => m.remove(), 300); document.documentElement.style.overflow = ''; last?.focus(); };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-yt]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault(); last = a;
+      const m = document.createElement('div'); m.className = 'yt-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', a.getAttribute('aria-label').replace(/^Play: /, ''));
+      m.innerHTML = `<div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/${a.dataset.yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${m.getAttribute('aria-label')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="x" type="button" aria-label="Close video">×</button>`;
+      m.addEventListener('click', (ev) => { if (ev.target === m || ev.target.closest('.x')) close(); });
+      document.body.appendChild(m); document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(() => m.classList.add('open')); m.querySelector('.x').focus();
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="acko-logo" viewBox="0 0 527.58 126.62">
+      <g fill="currentColor">
+        <path d="M225.37,21.1h22.24l35.44,84.42h-24.74l-6.07-14.97h-32.11l-5.95,14.97h-24.26l35.44-84.42ZM245.59,72.47l-9.28-23.83-9.39,23.83h18.67Z"/>
+        <path d="M277.56,63.55v-.24c0-24.26,18.67-43.29,43.88-43.29,17.01,0,27.95,7.14,35.32,17.36l-17.36,13.44c-4.76-5.95-10.23-9.75-18.2-9.75-11.65,0-19.86,9.87-19.86,22v.24c0,12.49,8.21,22.24,19.86,22.24,8.68,0,13.8-4.04,18.79-10.11l17.36,12.37c-7.85,10.82-18.43,18.79-36.87,18.79-23.78,0-42.93-18.2-42.93-43.05Z"/>
+        <path d="M364.6,21.1h23.07v34.25l28.66-34.25h27.35l-31.51,36.3,32.59,48.12h-27.71l-20.93-31.35-8.44,9.53v21.83h-23.07V21.1Z"/>
+        <path d="M437.91,63.55v-.24c0-23.9,19.27-43.29,44.95-43.29s44.72,19.15,44.72,43.05v.24c0,23.91-19.27,43.29-44.95,43.29s-44.72-19.15-44.72-43.05ZM504.03,63.55v-.24c0-12.01-8.68-22.48-21.41-22.48s-21.05,10.23-21.05,22.24v.24c0,12.01,8.68,22.48,21.29,22.48s21.17-10.23,21.17-22.24Z"/>
+      </g>
+      <path fill="#4e29bb" d="M168.83,44.06v38.35c0,2.94-1.37,5.49-4.14,7.25-34.68,22-60.94,31.24-70.12,33.81-12.67,3.55-19.38,3.18-20.48,3.1-23.13-1.62-62.1-32.45-62.1-32.45,0,0,31.79,7.52,105.26-26.34,13.77-6.35,29.15-13.2,47.02-21.22,0,0,3.9-1.63,4.56-2.5Z"/>
+      <path fill="#926ff3" d="M166.79,42.99c.44-.27,1.03-.64,1.23-1.37.18-.66.1-1.48-.27-2.07-.68-1.08-1.81-1.8-3.06-2.59C130.01,14.97,103.75,5.72,94.56,3.15,81.89-.4,75.18-.03,74.09.05,50.96,1.67,11.99,32.5,11.99,32.5c0,0,31.79-7.52,105.26,26.34,2.36,1.09,4.78,2.19,7.24,3.32l40.13-18.02s1.48-.71,2.17-1.14Z"/>
+      <path fill="#b59cf5" d="M49.22,63.28c.04-8.18,1.1-16.37,3.04-24.46,0,0,.26-1.01.26-1.01-14.47-3.3-25.13-3.99-31.54-3.99-5.29,0-8.09.46-9.05.66-1.72.37-2.94,1.69-3.81,2.81C2.96,43.94,0,53.41,0,63.28H0c0,9.87,2.96,19.34,8.13,25.98.87,1.11,2.08,2.44,3.81,2.81.96.2,3.76.66,9.05.66,6.4,0,17.07-.69,31.54-3.99,0,0-.26-1.01-.26-1.01-1.94-8.09-3-16.28-3.04-24.46Z"/>
+    </symbol>
+    <symbol id="acko-logo-mono" viewBox="0 0 527.58 126.62">
+      <g fill="currentColor">
+        <path d="M225.37,21.1h22.24l35.44,84.42h-24.74l-6.07-14.97h-32.11l-5.95,14.97h-24.26l35.44-84.42ZM245.59,72.47l-9.28-23.83-9.39,23.83h18.67Z"/>
+        <path d="M277.56,63.55v-.24c0-24.26,18.67-43.29,43.88-43.29,17.01,0,27.95,7.14,35.32,17.36l-17.36,13.44c-4.76-5.95-10.23-9.75-18.2-9.75-11.65,0-19.86,9.87-19.86,22v.24c0,12.49,8.21,22.24,19.86,22.24,8.68,0,13.8-4.04,18.79-10.11l17.36,12.37c-7.85,10.82-18.43,18.79-36.87,18.79-23.78,0-42.93-18.2-42.93-43.05Z"/>
+        <path d="M364.6,21.1h23.07v34.25l28.66-34.25h27.35l-31.51,36.3,32.59,48.12h-27.71l-20.93-31.35-8.44,9.53v21.83h-23.07V21.1Z"/>
+        <path d="M437.91,63.55v-.24c0-23.9,19.27-43.29,44.95-43.29s44.72,19.15,44.72,43.05v.24c0,23.91-19.27,43.29-44.95,43.29s-44.72-19.15-44.72-43.05ZM504.03,63.55v-.24c0-12.01-8.68-22.48-21.41-22.48s-21.05,10.23-21.05,22.24v.24c0,12.01,8.68,22.48,21.29,22.48s21.17-10.23,21.17-22.24Z"/>
+      </g>
+      <path fill="currentColor" d="M168.83,44.06v38.35c0,2.94-1.37,5.49-4.14,7.25-34.68,22-60.94,31.24-70.12,33.81-12.67,3.55-19.38,3.18-20.48,3.1-23.13-1.62-62.1-32.45-62.1-32.45,0,0,31.79,7.52,105.26-26.34,13.77-6.35,29.15-13.2,47.02-21.22,0,0,3.9-1.63,4.56-2.5Z"/>
+      <path fill="currentColor" fill-opacity=".78" d="M166.79,42.99c.44-.27,1.03-.64,1.23-1.37.18-.66.1-1.48-.27-2.07-.68-1.08-1.81-1.8-3.06-2.59C130.01,14.97,103.75,5.72,94.56,3.15,81.89-.4,75.18-.03,74.09.05,50.96,1.67,11.99,32.5,11.99,32.5c0,0,31.79-7.52,105.26,26.34,2.36,1.09,4.78,2.19,7.24,3.32l40.13-18.02s1.48-.71,2.17-1.14Z"/>
+      <path fill="currentColor" fill-opacity=".55" d="M49.22,63.28c.04-8.18,1.1-16.37,3.04-24.46,0,0,.26-1.01.26-1.01-14.47-3.3-25.13-3.99-31.54-3.99-5.29,0-8.09.46-9.05.66-1.72.37-2.94,1.69-3.81,2.81C2.96,43.94,0,53.41,0,63.28H0c0,9.87,2.96,19.34,8.13,25.98.87,1.11,2.08,2.44,3.81,2.81.96.2,3.76.66,9.05.66,6.4,0,17.07-.69,31.54-3.99,0,0-.26-1.01-.26-1.01-1.94-8.09-3-16.28-3.04-24.46Z"/>
+    </symbol>
+  </svg>
+
+  <nav class="localnav show" aria-label="DriveCam">
+    <a class="localnav-title" href="index.html" aria-label="DriveCam home"><svg class="logo" role="img" aria-label="ACKO"><use href="#acko-logo" /></svg><span>DriveCam</span></a>
+    <a class="localnav-aux active" href="setup.html" aria-current="page">Set it up</a>
+    <a class="btn btn-sm" href="index.html#early-access">Get early access</a>
+  </nav>
+
+  <main class="su" id="setup-top">
+    <section class="su-top">
+      <div>
+        <p class="su-kick">DriveCam setup</p>
+        <h1 class="su-h">Set it up in minutes.</h1>
+        <p class="su-p">Watch the setup video, then find quick fixes for anything that comes up. When your DriveCam arrives, tap Set Up in the ACKO app and follow along.</p>
+        <ul class="su-facts" role="list">
+          <li><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>About 15 minutes, start to finish</li>
+          <li><span class="ic"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M10.6 18.3h2.8"/></svg></span>Starts from Set Up in the ACKO app</li>
+          <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 00-5 5L3.5 17.5l3 3 6-6a4 4 0 005-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></span>Rather not? Get it installed by a pro for a small fee</li>
+        </ul>
+        <div class="su-cta">
+          <a class="btn btn-md" href="#fix">Fix a problem</a>
+          <a class="ghost" href="#help">Talk to us</a>
+        </div>
+      </div>
+      <div>
+        <a class="vid feat" href="https://www.youtube.com/watch?v=tbpyJ2p2Za4" data-yt="tbpyJ2p2Za4" target="_blank" rel="noopener" aria-label="Play: How to set up your ACKO DriveCam, 1 minute 42 seconds">
+          <img src="https://i.ytimg.com/vi/tbpyJ2p2Za4/maxresdefault.jpg" alt="" fetchpriority="high" />
+          <span class="play" aria-hidden="true"></span>
+          <span class="yt" aria-hidden="true"><i></i>Watch on YouTube</span>
+          <span class="dur">1:42</span>
+        </a>
+        <div class="feat-cap"><span><b>How to set up your ACKO DriveCam.</b> From the box to your first drive.</span><span>1:42</span></div>
+      </div>
+    </section>
+
+    <section class="su-list" id="steps">
+      <div class="su-list-h"><h2>Set up and care</h2><span>5 videos</span></div>
+      <div class="grid">
+        <a class="card" href="https://www.youtube.com/watch?v=sazSnnQwqdU" data-yt="sazSnnQwqdU" target="_blank" rel="noopener" aria-label="Play: Pair your DriveCam with the app, 1 minute 26 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/sazSnnQwqdU/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:26</span></span><p class="card-t">Pair your DriveCam with the app</p></a>
+        <a class="card" href="https://www.youtube.com/watch?v=Cf2f_BPdlSI" data-yt="Cf2f_BPdlSI" target="_blank" rel="noopener" aria-label="Play: Fix the mount, 46 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/Cf2f_BPdlSI/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:46</span></span><p class="card-t">Fix the mount</p></a>
+        <a class="card" href="https://www.youtube.com/watch?v=9P1XmpHbrWA" data-yt="9P1XmpHbrWA" target="_blank" rel="noopener" aria-label="Play: Set the date and time, 41 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/9P1XmpHbrWA/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:41</span></span><p class="card-t">Set the date and time</p></a>
+        <a class="card" href="https://www.youtube.com/watch?v=DT-IwblEBb0" data-yt="DT-IwblEBb0" target="_blank" rel="noopener" aria-label="Play: Update the firmware, 58 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/DT-IwblEBb0/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:58</span></span><p class="card-t">Update the firmware</p></a>
+        <a class="card" href="https://www.youtube.com/watch?v=wFaCc4hY9A0" data-yt="wFaCc4hY9A0" target="_blank" rel="noopener" aria-label="Play: Take the SD card out, 41 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/wFaCc4hY9A0/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:41</span></span><p class="card-t">Take the SD card out</p></a>
+      </div>
+    </section>
+
+    <section class="su-list" id="fix">
+      <div class="su-list-h"><h2>Fix a problem</h2><span data-fix-count>14 videos</span></div>
+      <div class="su-chips" role="group" aria-label="Filter by topic">
+        <button type="button" class="su-chip" aria-pressed="true" data-filter="all">All</button>
+        <button type="button" class="su-chip" aria-pressed="false" data-filter="power">Power and hardware</button>
+        <button type="button" class="su-chip" aria-pressed="false" data-filter="rec">Recording</button>
+        <button type="button" class="su-chip" aria-pressed="false" data-filter="app">App and videos</button>
+      </div>
+      <div class="grid" data-fix-grid>
+        <a class="card" data-topic="power" href="https://www.youtube.com/watch?v=aYNNnolazzM" data-yt="aYNNnolazzM" target="_blank" rel="noopener" aria-label="Play: DriveCam not turning on, 49 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/aYNNnolazzM/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:49</span></span><p class="card-n">Power and hardware</p><p class="card-t">DriveCam not turning on</p></a>
+        <a class="card" data-topic="power" href="https://www.youtube.com/watch?v=2jyhQfQr0jo" data-yt="2jyhQfQr0jo" target="_blank" rel="noopener" aria-label="Play: DriveCam overheating, 1 minute 16 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/2jyhQfQr0jo/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:16</span></span><p class="card-n">Power and hardware</p><p class="card-t">DriveCam overheating</p></a>
+        <a class="card" data-topic="power" href="https://www.youtube.com/watch?v=alZgdvOgjNg" data-yt="alZgdvOgjNg" target="_blank" rel="noopener" aria-label="Play: Wi‑Fi light stays red, 56 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/alZgdvOgjNg/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:56</span></span><p class="card-n">Power and hardware</p><p class="card-t">Wi‑Fi light stays red</p></a>
+        <a class="card" data-topic="power" href="https://www.youtube.com/watch?v=gizo7vGJyoE" data-yt="gizo7vGJyoE" target="_blank" rel="noopener" aria-label="Play: SD card not working, 52 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/gizo7vGJyoE/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:52</span></span><p class="card-n">Power and hardware</p><p class="card-t">SD card not working</p></a>
+        <a class="card" data-topic="rec" href="https://www.youtube.com/watch?v=r7sTmhRJu5I" data-yt="r7sTmhRJu5I" target="_blank" rel="noopener" aria-label="Play: Audio not recording, 1 minute 7 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/r7sTmhRJu5I/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:07</span></span><p class="card-n">Recording</p><p class="card-t">Audio not recording</p></a>
+        <a class="card" data-topic="rec" href="https://www.youtube.com/watch?v=gZNv3zjX1Is" data-yt="gZNv3zjX1Is" target="_blank" rel="noopener" aria-label="Play: Video looks pixelated or blurred, 1 minute 1 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/gZNv3zjX1Is/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:01</span></span><p class="card-n">Recording</p><p class="card-t">Video looks pixelated or blurred</p></a>
+        <a class="card" data-topic="rec" href="https://www.youtube.com/watch?v=m-qHdb0hYbw" data-yt="m-qHdb0hYbw" target="_blank" rel="noopener" aria-label="Play: Too many incident videos, 39 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/m-qHdb0hYbw/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:39</span></span><p class="card-n">Recording</p><p class="card-t">Too many incident videos</p></a>
+        <a class="card" data-topic="rec" href="https://www.youtube.com/watch?v=lcDsyF-8N0M" data-yt="lcDsyF-8N0M" target="_blank" rel="noopener" aria-label="Play: Incident videos not tagged, 38 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/lcDsyF-8N0M/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:38</span></span><p class="card-n">Recording</p><p class="card-t">Incident videos not tagged</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=Jhh20S-I2cY" data-yt="Jhh20S-I2cY" target="_blank" rel="noopener" aria-label="Play: Live view not loading, 1 minute 26 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/Jhh20S-I2cY/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:26</span></span><p class="card-n">App and videos</p><p class="card-t">Live view not loading</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=iKDY17o5nfI" data-yt="iKDY17o5nfI" target="_blank" rel="noopener" aria-label="Play: Trips not loading, 1 minute 49 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/iKDY17o5nfI/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:49</span></span><p class="card-n">App and videos</p><p class="card-t">Trips not loading</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=yOgsQnP_SR8" data-yt="yOgsQnP_SR8" target="_blank" rel="noopener" aria-label="Play: Video keeps buffering, 59 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/yOgsQnP_SR8/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:59</span></span><p class="card-n">App and videos</p><p class="card-t">Video keeps buffering</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=9naWLunPBoY" data-yt="9naWLunPBoY" target="_blank" rel="noopener" aria-label="Play: Can’t trim a video, 50 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/9naWLunPBoY/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:50</span></span><p class="card-n">App and videos</p><p class="card-t">Can’t trim a video</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=MvpIMktQ6t4" data-yt="MvpIMktQ6t4" target="_blank" rel="noopener" aria-label="Play: Can’t download a video, 1 minute 32 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/MvpIMktQ6t4/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">1:32</span></span><p class="card-n">App and videos</p><p class="card-t">Can’t download a video</p></a>
+        <a class="card" data-topic="app" href="https://www.youtube.com/watch?v=4rOoVPApZYc" data-yt="4rOoVPApZYc" target="_blank" rel="noopener" aria-label="Play: Downloaded video won’t play, 43 seconds"><span class="vid"><img src="https://i.ytimg.com/vi/4rOoVPApZYc/hq720.jpg" alt="" loading="lazy" decoding="async" /><span class="play" aria-hidden="true"></span><span class="dur">0:43</span></span><p class="card-n">App and videos</p><p class="card-t">Downloaded video won’t play</p></a>
+      </div>
+    </section>
+
+    <section class="help" id="help">
+      <div><h3>Need a hand?</h3><p>Want it installed by a pro, or stuck on something? Talk to us.</p></div>
+      <div class="row"><a class="pill" href="mailto:hello@acko.com">hello@acko.com</a><a class="pill" href="tel:18002662256">1800‑2662‑256</a></div>
+    </section>
+  </main>
+
+  <footer class="footer" aria-label="ACKO footer">
+    <div class="footer-in">
+      <div class="footer-top">
+        <a class="logo-link" href="index.html" aria-label="ACKO home"><svg class="logo" role="img" aria-label="ACKO"><use href="#acko-logo" /></svg></a>
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="index.html#closer-look">Features</a><a href="index.html#benefits">Benefits</a><a href="index.html#early-access">Early access</a><a href="index.html#faq">FAQs</a><a href="setup.html">Set it up</a><a href="#setup-top">Back to top ↑</a>
+        </nav>
+      </div>
+      <div class="footer-road" data-footer-road>
+        <div class="footer-line">
+          <p class="footer-tag"><span>Building the protection destination for your car</span></p>
+          <div class="footer-car" role="button" tabindex="0" aria-label="A car with its headlight on. Pull it back and let go: it runs forward and stops.">
+            <span class="footer-hint" aria-hidden="true">Pull me back →</span>
+            <div class="footer-beam" aria-hidden="true"><i></i></div>
+            <svg viewBox="0 0 108 46" aria-hidden="true" overflow="visible">
+              <defs>
+                <linearGradient id="footer-car-rim" x1="8" y1="0" x2="98" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".3" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#e6e2f2" stop-opacity=".75"/><stop offset=".85" stop-color="#cfc8e8" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+                <linearGradient id="footer-car-shoulder" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <filter id="footer-car-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter>
+                <filter id="footer-car-bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+                <filter id="footer-car-glow" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3.2"/></filter>
+                <filter id="footer-car-haze" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+              </defs>
+              <ellipse cx="54" cy="13" rx="38" ry="8" fill="#fff" opacity=".07" filter="url(#footer-car-haze)"/>
+              <ellipse cx="100.5" cy="20" rx="5" ry="3.6" fill="#ff2a44" opacity=".45" filter="url(#footer-car-glow)"/>
+              <path d="M8.2 36.2C7.4 34.8 7.1 32.6 7.2 30.2L7.5 25.3C7.6 23.9 8.1 22.9 8.9 22.3 9.3 21 9.8 20.6 10.3 20.3L21.4 18.6 31.1 17C32.4 16.8 33.4 16.3 34.4 15.5L45.4 10.2C46.6 9.4 48.4 8.6 50.6 8.4L85.3 8.6C88.6 8.8 91.2 9.4 93 10.4L89.8 11.7C91.8 12.6 93.6 13.9 94.8 15.6 96 16.2 97 16.8 97.6 17.7 98.6 21 99.1 24.6 99.2 28.1L99.2 33.9C99.2 34.8 98.4 35.3 97.1 35.3L93.1 35.6A9.7 9.7 0 0 0 73.9 35.6L73.6 36.4H34.3L34 35.6A9.7 9.7 0 0 0 14.8 35.6Z" fill="#040405"/>
+              <circle cx="24.4" cy="34.4" r="7.7" fill="#020202"/><circle cx="83.5" cy="34.4" r="7.7" fill="#020202"/>
+              <path d="M19.4 28.6A7.7 7.7 0 0 1 29.4 28.6M78.5 28.6A7.7 7.7 0 0 1 88.5 28.6" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width=".5"/>
+              <path d="M8.9 22.3C9.3 21 9.8 20.6 10.3 20.3L21.4 18.6 31.1 17C32.4 16.8 33.4 16.3 34.4 15.5L45.4 10.2C46.6 9.4 48.4 8.6 50.6 8.4L85.3 8.6C88.6 8.8 91.2 9.4 93 10.4" fill="none" stroke="url(#footer-car-rim)" stroke-width="1.6" opacity=".7" filter="url(#footer-car-bloom)"/>
+              <path d="M8.9 22.3C9.3 21 9.8 20.6 10.3 20.3L21.4 18.6 31.1 17C32.4 16.8 33.4 16.3 34.4 15.5L45.4 10.2C46.6 9.4 48.4 8.6 50.6 8.4L85.3 8.6C88.6 8.8 91.2 9.4 93 10.4" fill="none" stroke="url(#footer-car-rim)" stroke-width=".5"/>
+              <path d="M94.8 15.6C96 16.2 97 16.8 97.6 17.7" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".4"/>
+              <path d="M14 22.4L94 17.4" stroke="url(#footer-car-shoulder)" stroke-width=".7" filter="url(#footer-car-soft)"/>
+              <path d="M40.8 16.9C41.4 15.4 42.6 14.6 44.2 14.5L45 17 41.6 17.6Z" fill="#060607" stroke="#fff" stroke-opacity=".35" stroke-width=".3"/>
+              <g class="fl-lamp"><path d="M8.4 23.2L19.4 21.4 19.6 22.2 8.8 24.8Z" fill="#fff" opacity=".9" filter="url(#footer-car-bloom)"/>
+              <path d="M8.4 23.2L19.4 21.4 19.6 22.2 8.8 24.8Z" fill="#f6f8ff"/></g>
+              <path d="M8.4 31.2L13.6 30.4" stroke="#fff" stroke-opacity=".12" stroke-width=".5" stroke-linecap="round"/>
+              <path d="M91.6 19L97.8 18.4 98.2 20.6 92.4 21.2Z" fill="#ff3550" filter="url(#footer-car-soft)"/>
+              <path d="M91.6 19L97.8 18.4 98.2 20.6 92.4 21.2Z" fill="#ff5c70"/>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-dash" aria-hidden="true"><i class="lit"></i><i class="pool"></i></div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

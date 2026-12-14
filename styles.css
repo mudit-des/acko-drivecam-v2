@@ -1809,3 +1809,28 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .faq-toggle[hidden] { display: none; }
 /* phones: the open feature pill gets a bright edge so it reads as selected among the black pills */
 @media (max-width: 860px) { .closer .v-item.open { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); } }
+
+/* Closer look panel: one inset on every side. The feature list sits that far from the left, top and bottom
+   the close button that far from the top-right corner, the Road/Cabin switch
+   that far from the bottom. The panel is tall enough for the list with a card open plus the inset. */
+@media (min-width: 861px) {
+  .closer .viewer { --vpad: clamp(32px, 3.2vw, 56px); height: calc(389px + 2 * var(--vpad)); min-height: 0; }   /* the list at its tallest (a card open) plus the inset above and below */
+  .closer .viewer-controls { left: var(--vpad); top: var(--vpad); bottom: var(--vpad); align-items: flex-start; }
+  .closer .viewer-close { top: var(--vpad); right: var(--vpad); }
+  .closer .viewer-chip { bottom: var(--vpad); }
+}
+
+/* ── nav: "Set it up" sits with the button, apart from the page sections ── */
+.localnav-aux { display: flex; align-items: center; height: 20px; padding-left: 24px; margin-right: -8px; border-left: 1px solid var(--hairline); font-size: 12.5px; color: var(--text-2); white-space: nowrap; transition: color 0.32s var(--ease); }
+.localnav-aux:hover, .localnav-aux.active { color: var(--text); }
+.localnav-links + .localnav-aux { margin-left: -2px; }
+@media (max-width: 760px) {
+  .localnav { gap: 16px; }
+  .localnav-aux { padding-left: 0; border-left: 0; margin-right: -4px; font-size: 13px; }
+}
+@media (max-width: 430px) { .localnav-title span { display: none; } }
+
+/* FAQ: a pointer to the setup videos */
+.faq-list .faq-link { margin-top: 12px; }
+.faq-list .faq-link a { color: #b59cf5; font-weight: 500; transition: color 0.32s var(--ease); }
+.faq-list .faq-link a:hover { color: #fff; }
