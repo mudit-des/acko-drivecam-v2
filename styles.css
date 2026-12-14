@@ -731,7 +731,6 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .footer-dash::after { left: 100%; background-image: repeating-linear-gradient(to right, rgba(255,255,255,.22) 0 18px, transparent 18px 32px); }
 .footer-dash .lit { position: absolute; inset: 0; background-image: repeating-linear-gradient(to right, rgba(255,255,255,.8) 0 18px, transparent 18px 32px); -webkit-mask-image: linear-gradient(to left, transparent 96px, #000 112px, transparent 400px); mask-image: linear-gradient(to left, transparent 96px, #000 112px, transparent 400px); }
 .footer-dash .pool { position: absolute; right: 130px; top: -6px; height: 14px; width: 170px; border-radius: 999px; background-image: radial-gradient(closest-side, rgba(220,212,255,.22), rgba(165,140,247,0)); }
-.footer-note { margin-top: -44px; font-size: 11.5px; line-height: 1.6; color: #5f5c68; max-width: 760px; }
 @media (min-width: 1200px) { .footer-tag { white-space: nowrap; } }
 @media (max-width: 760px) {
   .footer-in { padding: 48px 20px; gap: 64px; }
@@ -740,7 +739,6 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
   .footer-beam { right: 99px; height: 36px; width: calc(100% - 99px); }
   .footer-car svg { bottom: -14px; height: 46px; width: 108px; }
   .footer-dash .pool { right: 104px; }
-  .footer-note { margin-top: -28px; }
 }
 
 /* review control for comparing the three first-fold versions (remove before launch) */
@@ -1125,7 +1123,6 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .footer-road.hint .footer-hint, .footer-road.live:not(.grab) .footer-car:hover .footer-hint, .footer-road.live:not(.grab) .footer-car:focus-visible .footer-hint { opacity: 1; transform: none; }
 @media (max-width: 760px) {
   .footer-hint { right: 12px; bottom: 44px; }
-  .footer-note { margin-top: -6px; }
 }
 @media (prefers-reduced-motion: reduce) { .footer-car svg { transform: none; } }
 
@@ -1469,10 +1466,10 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .set .set-glow { opacity: max(var(--floor, 0), var(--intro-bg, 0)); }
 /* the headline: centred on the screen on the first frame, rising to its place as the camera settles (--m: 0 first frame, 1 settled); centred left to right */
 [data-hero="v2"] .hero-intro { top: calc(14.53vh * var(--m, 1) + 50vh * (1 - var(--m, 1))); transform: translateY(calc(-50% * (1 - var(--m, 1)))); left: 0; right: 0; }
-/* the line under the headline starts coming in as soon as the camera starts moving, and is fully in by about 40% of the move (--m: 0 first frame, 1 settled); placed under the title so the title alone is centred on the first frame */
-[data-hero="v2"] .hero-intro .hero-sub { position: absolute; left: 0; right: 0; top: 100%;
-  opacity: clamp(0, (var(--m, 1) - 0.01) * 2.6, 1); transform: translateY(calc((1 - clamp(0, (var(--m, 1) - 0.01) * 2.6, 1)) * 14px));
-  transition: opacity .25s linear, transform .25s linear; transition-delay: 0s; }
+/* the line under the headline: placed under the title so the title alone is centred on the first frame, and moves with it.
+   It fades in once with the title when the page loads, then stays: it no longer hides while the camera is at its first pose. */
+[data-hero="v2"] .hero-intro .hero-sub { position: absolute; left: 0; right: 0; top: 100%; }
+html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none; transition-delay: 1.05s; }
 /* the settled glow opens out from the centre of the horizon */
 .set .set-glow { --g: max(var(--floor, 0), var(--intro-bg, 0));
   -webkit-mask-image: radial-gradient(ellipse calc(8% + var(--g) * 120%) calc(5% + var(--g) * 100%) at 50% 72%, #000 55%, transparent 100%);
