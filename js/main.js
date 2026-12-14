@@ -203,8 +203,14 @@ function swapCaption(node, html) {
     syncSub(); size(); emit();
     if (active && list.scrollWidth > list.clientWidth) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
   };
-  /* no tour: the viewer rests on its default view until you pick a feature */
-  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => select(it)));
+  /* no tour, but the first time the viewer comes into view, open the first pill on its own
+     so it's clear the pills open. Only once, and never over a choice the visitor already made. */
+  let touched = false, hintTimer = 0;
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) { clearTimeout(hintTimer); return; }
+    hintTimer = setTimeout(() => { io.disconnect(); if (!touched && !active) select(items[0]); }, 900);
+  }, { threshold: 0.5 }).observe(root);
+  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => { touched = true; clearTimeout(hintTimer); select(it); }));
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub]'); if (!b) return;
     sub = b.dataset.sub; syncSub(); emit();
