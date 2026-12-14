@@ -1820,13 +1820,12 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
   .closer .viewer-chip { bottom: var(--vpad); }
 }
 
-/* ── nav: "Set it up" sits with the button, apart from the page sections ── */
-.localnav-aux { display: flex; align-items: center; height: 20px; padding-left: 24px; margin-right: -8px; border-left: 1px solid var(--hairline); font-size: 12.5px; color: var(--text-2); white-space: nowrap; transition: color 0.32s var(--ease); }
+/* ── nav: just "Set it up" and the button ── */
+.localnav-aux { display: flex; align-items: center; height: 20px; margin-right: -8px; font-size: 13.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; transition: color 0.32s var(--ease); }
 .localnav-aux:hover, .localnav-aux.active { color: var(--text); }
-.localnav-links + .localnav-aux { margin-left: -2px; }
 @media (max-width: 760px) {
   .localnav { gap: 16px; }
-  .localnav-aux { padding-left: 0; border-left: 0; margin-right: -4px; font-size: 13px; }
+  .localnav-aux { margin-right: -4px; font-size: 13px; }
 }
 @media (max-width: 430px) { .localnav-title span { display: none; } }
 
@@ -1834,3 +1833,4 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .faq-list .faq-link { margin-top: 12px; }
 .faq-list .faq-link a { color: #b59cf5; font-weight: 500; transition: color 0.32s var(--ease); }
 .faq-list .faq-link a:hover { color: #fff; }
+.localnav { border-radius: 999px; padding: 0 8px 0 24px; }
