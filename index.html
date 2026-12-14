@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-hero="v2">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -13,7 +13,6 @@
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
-  <script>(function () { var h = (new URLSearchParams(location.search).get("hero") || "v2").toLowerCase(); document.documentElement.dataset.hero = /^(v2|2|a|b|c)$/.test(h) ? h : "v2"; })();</script>
   <link rel="stylesheet" href="styles.css" />
 
   <script type="importmap">
@@ -71,9 +70,9 @@
 
   <main id="top">
 
-    <!-- ═════════ 1. FIRST FOLD — camera only. Five versions; ?hero=v2 | 2 | a | b | c picks one (see README). ═════════ -->
+    <!-- ═════════ 1. FIRST FOLD — camera only ═════════ -->
 
-    <!-- v2: the original. The camera rises into a beam of light and turns to you as you scroll. -->
+    <!-- The camera rises into a beam of light and turns to you as you scroll. -->
     <section class="hero" data-fold="v2" aria-label="Introducing ACKO DriveCam">
       <div class="hero-sticky">
         <div class="beam" aria-hidden="true">
@@ -95,75 +94,6 @@
         <div class="scroll-cue" aria-hidden="true"><span class="sc-mouse"></span><span class="sc-chev"></span><span class="sc-label sc-mouse-l">Explore</span><span class="sc-label sc-touch-l">Swipe to explore</span></div>
       </div>
     </section>
-
-    <!-- A: the wordmark. The camera stands in front of its own name. -->
-    <section class="fold fold-a" data-fold="a" aria-label="Introducing ACKO DriveCam">
-      <h1 class="fa-title"><span class="fa-pre">Introducing the ACKO</span><span class="fa-word" aria-label="DriveCam"><i>D</i><i>r</i><i>i</i><i>v</i><i>e</i><i>C</i><i>a</i><i>m</i></span></h1>
-      <canvas class="stage-canvas" aria-hidden="true"></canvas>
-      <div class="fa-word fa-ghost" aria-hidden="true"><i>D</i><i>r</i><i>i</i><i>v</i><i>e</i><i>C</i><i>a</i><i>m</i></div>
-      <div class="fa-foot">
-        <p class="fold-sub">Our premium car insurance, now paired with a dashcam.</p>
-        <div class="fold-cta"><a class="btn btn-md" href="#early-access">Get early access</a></div>
-        <ul class="fa-specs" aria-label="Key specifications"><li>1440p Quad HD</li><li>156° wide</li><li>Locks on impact</li></ul>
-      </div>
-    </section>
-
-    <!-- B: the lens. It opens on the glass, pulls back, and a ring of type settles round the camera. -->
-    <section class="fold fold-b" data-fold="b" aria-label="Introducing ACKO DriveCam">
-      <canvas class="stage-canvas" aria-hidden="true"></canvas>
-      <svg class="fb-ring" viewBox="-500 -500 1000 1000" aria-hidden="true">
-        <defs><path id="fb-circle" d="M0,-430a430,430 0 1,1 -0.01,0" /></defs>
-        <circle r="478" /><circle r="392" />
-        <g class="fb-spin"><text><textPath href="#fb-circle" textLength="2694" lengthAdjust="spacing">1440P QUAD HD  ·  NIGHT VISION  ·  156° WIDE  ·  LOCKS ON IMPACT  ·  COMES WITH ACKO CAR INSURANCE  ·  1440P QUAD HD  ·  NIGHT VISION  ·  156° WIDE  ·  LOCKS ON IMPACT  ·  COMES WITH ACKO CAR INSURANCE  ·  </textPath></text></g>
-        <path class="fb-ticks" d="M0-478v-16M0 478v16M-478 0h-16M478 0h16" />
-      </svg>
-      <div class="fb-copy">
-        <p class="kicker"><i></i>Comes with ACKO car insurance</p>
-        <h1 class="fold-title">Introducing the<br /><strong>ACKO DriveCam.</strong></h1>
-      </div>
-      <div class="fb-side">
-        <p class="fold-sub">Our premium car insurance, now paired with a dashcam.</p>
-        <div class="fold-cta"><a class="btn btn-md" href="#early-access">Get early access</a><a class="text-link" href="#highlights">See what it does <span aria-hidden="true">↓</span></a></div>
-      </div>
-    </section>
-
-    <!-- C: the spec sheet. The camera on its stand, with its three numbers pinned to it. -->
-    <section class="fold fold-c" data-fold="c" aria-label="Introducing ACKO DriveCam">
-      <canvas class="stage-canvas" aria-hidden="true"></canvas>
-      <svg class="fc-lines" aria-hidden="true"><path /><path /><path /><circle r="3.5" /><circle r="3.5" /><circle r="3.5" /></svg>
-      <div class="fc-copy">
-        <p class="kicker"><i></i>Comes with ACKO car insurance</p>
-        <h1 class="fold-title">Introducing the<br /><strong>ACKO DriveCam.</strong></h1>
-      </div>
-      <ul class="fc-notes" aria-label="Key specifications">
-        <li data-note="glass" data-side="l"><b>1440p</b><span>Quad HD, with night vision</span></li>
-        <li data-note="rim" data-side="r"><b>156°</b><span>Wide-angle view</span></li>
-        <li data-note="body" data-side="r"><b>Auto‑lock</b><span>Footage locks on impact</span></li>
-      </ul>
-      <div class="fc-foot">
-        <p class="fold-sub">Our premium car insurance, now paired with a dashcam.</p>
-        <div class="fold-cta"><a class="btn btn-md" href="#early-access">Get early access</a><a class="text-link" href="#highlights">See what it does <span aria-hidden="true">↓</span></a></div>
-      </div>
-    </section>
-
-    <!-- 2: the object beside large type (kept from v3). -->
-    <div class="hero2-track" id="hero-track">
-    <section class="hero2" id="hero" aria-label="Introducing ACKO DriveCam">
-      <div class="hero2-type" aria-hidden="true">DriveCam</div>
-      <canvas class="stage-canvas" id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="hero2-copy">
-        <p class="kicker"><i></i>Comes with ACKO car insurance</p>
-        <h1 class="fold-title">Introducing the<br /><strong>ACKO DriveCam.</strong></h1>
-        <p class="fold-sub">Our premium car insurance, now paired with a dashcam.</p>
-        <div class="fold-cta"><a class="btn btn-md" href="#early-access">Get early access</a><a class="text-link" href="#highlights">See what it does <span aria-hidden="true">↓</span></a></div>
-      </div>
-      <ul class="hero2-specs" aria-label="Key specifications">
-        <li><b>1440p</b><span>Quad HD video</span></li>
-        <li><b>156°</b><span>Wide-angle view</span></li>
-        <li><b>Auto‑lock</b><span>On impact</span></li>
-      </ul>
-    </section>
-    </div>
 
     <!-- ═════════ 2. HIGHLIGHTS — one full-screen top-down scene, scrubbed by scroll (v5) ═════════ -->
     <section class="hx" id="highlights" aria-label="Highlights">
@@ -453,7 +383,6 @@
   </footer>
 
   <!-- review control: compare the three first-fold versions (remove before launch) -->
-  <div class="fold-switch" role="group" aria-label="First fold version"><span>First fold</span><a href="?hero=v2" data-v="v2" title="Default: the camera rises into a beam of light and turns to you">Default</a><a href="?hero=2" data-v="2" title="The object beside large type">Option 1</a><a href="?hero=a" data-v="a" title="The wordmark">Option 2</a><a href="?hero=b" data-v="b" title="The lens ring">Option 3</a><a href="?hero=c" data-v="c" title="The spec sheet">Option 4</a></div>
 
 </body>
 </html>
