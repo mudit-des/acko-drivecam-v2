@@ -8,7 +8,7 @@
  *           Then out through the cabin, behind the car, up to the top view   → '156° wide.'
  *    lock   378–440  a car swerves in and hits yours; the clip locks           → 'Footage locks on impact.'
  *    cover  440–489  the camera comes down behind your stopped car             → 'Comes with ACKO car insurance.'
- *           on frame 489, assets/video/insurance-loop.mp4 (lined up with it) fades in and loops
+ *           on frame 489, the ACKO logomark's two swooshes wrap round the car as ribbons (js/ribbons.js)
  *  Each beat's share of the scroll is set in main.js (BEATS); within a beat, PACE spreads its frames.
  *  The earlier version (3D road + separate clips) is kept in ../v1-backup.
  * ────────────────────────────────────────────────────────────────────────── */
@@ -20,6 +20,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { LensShader } from './world.js';
 import { clamp, lerp, damp, map, reduced } from './scene.js';
 import { imageSequence } from './sequence.js';
+import { drawRibbons } from './ribbons.js';
 
 const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const TAU = Math.PI * 2;
@@ -163,24 +164,31 @@ export async function initHighlights({ progress, beats }) {
   grip.addEventListener('keydown', (e) => { const d = e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0; if (d) { W.touched = true; section.classList.add('touched'); W.pos = clamp(W.pos + d, 0.06, 0.94); e.preventDefault(); } });
 
   // frames never compete with the page itself: they start once the page has finished loading
-  /* ── the insurance loop: lined up with the final frame (measured: same scale, 1.6 px higher), it fades in once that frame is on screen and loops ── */
-  const loop = $('[data-hx-loop]'), LOOP = { src: new URL('../assets/video/insurance-loop.mp4', import.meta.url).href, on: false, loaded: false, dy: -1.61 };
-  const loadLoop = () => { if (LOOP.loaded) return; LOOP.loaded = true; loop.preload = 'auto'; loop.src = LOOP.src; };
+  /* ── the insurance ribbons: the logomark wrapped round the car, drawn in the final frame's own pixels. The canvas is
+     placed exactly like that frame (same cover fit and framing); once the frame is on screen they draw themselves
+     round the car, then a highlight runs along them ── */
+  const loop = $('[data-hx-loop]'), LOOP = { on: false, raf: 0, t0: 0 };
   const placeLoop = () => {   // the same cover fit and framing as the canvas draws frame 489
     const w = loop.clientWidth, h = loop.clientHeight; if (!w || !h) return;
     const s = fitScale(w, h, 1920, 1080), iw = 1920 * s, fx = MOBILE.matches ? focusAt(LAST) : 0.5;
     const x = Math.min(0, Math.max(w - iw, w / 2 - fx * iw));
     loop.style.setProperty('--loop-x', iw > w + 0.5 ? `${((x / (w - iw)) * 100).toFixed(3)}%` : '50%');
-    loop.style.setProperty('--loop-y', `${(LOOP.dy * s).toFixed(2)}px`);
+    loop.style.setProperty('--loop-y', '0px');
   };
   new ResizeObserver(placeLoop).observe(loop); placeLoop();
+  const GROW = 1.5;   // seconds to wrap round the car
+  const ribbonFrame = (now) => {
+    const t = (now - LOOP.t0) / 1000, g = Math.min(1, t / GROW);
+    drawRibbons(loop, reduced ? 1 : 1 - Math.pow(1 - g, 3), reduced ? 0 : Math.max(0, t - GROW), MOBILE.matches);
+    LOOP.raf = LOOP.on && !reduced ? requestAnimationFrame(ribbonFrame) : 0;
+  };
   const showLoop = (on) => {
     if (on === LOOP.on) return; LOOP.on = on;
-    if (on) { loadLoop(); try { loop.currentTime = 0; } catch {} const go = loop.play(); if (go) go.catch(() => {}); loop.classList.add('on'); }
-    else { loop.classList.remove('on'); setTimeout(() => { if (!LOOP.on) loop.pause(); }, 400); }
+    if (on) { LOOP.t0 = performance.now(); cancelAnimationFrame(LOOP.raf); LOOP.raf = requestAnimationFrame(ribbonFrame); loop.classList.add('on'); }
+    else { loop.classList.remove('on'); cancelAnimationFrame(LOOP.raf); LOOP.raf = 0; }
   };
 
-  const start = () => { seq.preload(); loadLoop(); };
+  const start = () => { seq.preload(); };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
 
   const ZOOM_IN = [410, 436]; let czShown = 0; const ease01 = (x) => x * x * (3 - 2 * x);

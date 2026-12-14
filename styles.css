@@ -1462,14 +1462,14 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 [data-hero="v2"] .hero-title .ln { display: block; }
 [data-hero="v2"] .hero-title .strong { font-size: 5.87vw; margin-top: 0; }
 [data-hero="v2"] .hero-sub { font-size: 1.574vw; line-height: 1; margin-top: 0; }
-[data-hero="v2"] .hero-intro { top: 14.53vh; transform: translateX(-1.37vw); }
+[data-hero="v2"] .hero-intro { top: 9.5vh; transform: translateX(-1.37vw); }
 [data-hero="v2"] .hero-title .strong { margin-top: 1.23vw; }
 [data-hero="v2"] .hero-sub { margin-top: 1.83vw; }
 /* first frame (tunable): the light beam's strength, and how much of the blue backdrop already shows before the camera settles */
 [data-hero="v2"] .hero .beam { opacity: min(1, var(--beam-k, 1)); filter: brightness(max(1, var(--beam-k, 1))); }   /* over 100%: brighter */
 .set .set-glow { opacity: max(var(--floor, 0), var(--intro-bg, 0)); }
 /* the headline: centred on the screen on the first frame, rising to its place as the camera settles (--m: 0 first frame, 1 settled); centred left to right */
-[data-hero="v2"] .hero-intro { top: calc(14.53vh * var(--m, 1) + 50vh * (1 - var(--m, 1))); transform: translateY(calc(-50% * (1 - var(--m, 1)))); left: 0; right: 0; }
+[data-hero="v2"] .hero-intro { top: calc(9.5vh * var(--m, 1) + 50vh * (1 - var(--m, 1))); transform: translateY(calc(-50% * (1 - var(--m, 1)))); left: 0; right: 0; }
 /* the line under the headline: placed under the title so the title alone is centred on the first frame, and moves with it.
    It fades in once with the title when the page loads, then stays: it no longer hides while the camera is at its first pose. */
 [data-hero="v2"] .hero-intro .hero-sub { position: absolute; left: 0; right: 0; top: 100%; }
@@ -1501,7 +1501,7 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
   [data-hero="v2"] .hero-title { font-size: 7.6vw; line-height: 1.1; }
   [data-hero="v2"] .hero-title .strong { font-size: 10.6vw; margin-top: 1.2vw; }
   [data-hero="v2"] .hero-intro .hero-sub { font-size: 3.9vw; line-height: 1.35; margin-top: 3.2vw; padding: 0 9vw; }
-  [data-hero="v2"] .hero-intro { top: calc(11vh * var(--m, 1) + 46vh * (1 - var(--m, 1))); }
+  [data-hero="v2"] .hero-intro { top: calc(8vh * var(--m, 1) + 46vh * (1 - var(--m, 1))); }
   [data-hero="v2"] .fold-switch { display: none; }
 }
 
