@@ -61,9 +61,9 @@
     <a class="localnav-title" href="#top"><svg class="logo" role="img" aria-label="ACKO"><use href="#acko-logo" /></svg><span>DriveCam</span></a>
     <div class="localnav-links">
       <a href="#highlights">Overview</a>
-      <a href="#closer-look">Closer look</a>
-      <a href="#app">App</a>
       <a href="#story">Proof</a>
+      <a href="#app">App</a>
+      <a href="#closer-look">Closer look</a>
       <a href="#benefits">Benefits</a>
       <a href="#faq">FAQs</a>
     </div>
@@ -150,6 +150,76 @@
       </div>
     </section>
 
+
+
+
+    <!-- ═════════ 4. PROOF — one timeline, three moments ═════════ -->
+    <section class="section proof pc" id="story" aria-label="Proof, not arguments">
+      <p class="pc-kick">Proof, not arguments.</p>
+      <h2 class="headline-md pc-title">Everyone remembers an accident differently. <span>DriveCam remembers it as it happened.</span></h2>
+      <div class="pc-track pre" data-pc tabindex="0" aria-label="Three moments DriveCam was built for. Swipe to see more.">
+        <figure class="pc-card" data-k="0">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 22:31:08</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag" aria-hidden="true">Signal · Green</span>
+          </div>
+          <figcaption><b>Wrong challan.</b> The challan says red. Your footage says green.</figcaption>
+        </figure>
+        <figure class="pc-card" data-k="1">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 18:07:44</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag" aria-hidden="true">Hard brake</span>
+          </div>
+          <figcaption><b>The cut-in.</b> They cut in and braked hard. Your footage shows the lane change and the gap.</figcaption>
+        </figure>
+        <figure class="pc-card" data-k="2">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 21:15:30</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag amber" aria-hidden="true">Impact detected · Clip locked</span>
+          </div>
+          <figcaption><b>The other driver’s story.</b> They say you hit them. Your footage shows who moved.</figcaption>
+        </figure>
+      </div>
+      <div class="pc-nav">
+        <button type="button" class="pc-btn" data-pc-prev aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="pc-btn" data-pc-next aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ═════════ 6. THE APP — a finger taps through the real screens ═════════ -->
+    <section class="section appx" id="app" aria-label="The ACKO DriveCam app">
+      <div class="appx-pin" id="appx" data-flow>
+        <h2 class="headline-md appx-h">Find it. Clip it. Keep it.</h2>
+        <div class="appx-glow" aria-hidden="true"></div>
+        <div class="appx-copy" aria-live="polite">
+          <small class="appx-kick"><span class="appx-num">01 / 06</span> · <span class="appx-cap">Browse every trip</span></small>
+          <b class="appx-t">Every trip, tagged.</b>
+          <p class="appx-p">Browse, clip and save from your phone.</p>
+        </div>
+        <div class="appx-bg" aria-hidden="true"></div>
+        <div class="appx-stage">
+          <canvas class="appx-glow" aria-hidden="true"></canvas>
+          <div class="appx-tilt"><div class="appx-scr">
+              <img src="assets/app/02-trips.webp" width="720" height="1516" alt="All trips, with impacts flagged" />
+              <img src="assets/app/03-player.webp" width="720" height="1728" alt="A trip with its timeline of events" loading="lazy" />
+              <img src="assets/app/04-trim.webp" width="720" height="1516" alt="Trimming a clip" loading="lazy" />
+              <img src="assets/app/05-trim-5min.webp" width="720" height="1516" alt="A five minute clip selected" loading="lazy" />
+              <img src="assets/app/06-downloading.webp" width="720" height="1516" alt="Downloading the video" loading="lazy" />
+              <img src="assets/app/07-saved.webp" width="720" height="1516" alt="Video downloaded" loading="lazy" />
+              <div class="appx-island"></div><div class="appx-sheen"></div>
+              <div class="appx-ripple"></div><div class="appx-finger"></div>
+            </div></div>
+          <canvas class="appx-cv" aria-hidden="true"></canvas>
+        </div>
+        <ol class="appx-rail" aria-label="Steps"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M7.5 9h9M7.5 12h9M7.5 15h5.5"/></svg><span>Browse every trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.9v6.2l5-3.1z"/></svg><span>Pick the trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v8M8.8 12.8 12 16l3.2-3.2"/></svg><span>Download it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.8" cy="17.2" r="2.6"/><circle cx="17.2" cy="17.2" r="2.6"/><path d="M8.7 15.4 18 4.5M15.3 15.4 6 4.5"/></svg><span>Choose the length</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M12 8v6.6M9.6 12.4 12 14.8l2.4-2.4M10.6 18.3h2.8"/></svg><span>Saving to your phone</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.2 2.4 2.4 4.9-5.1"/></svg><span>Saved</span></li></ol>
+        <div class="appx-bar" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+        <div class="appx-facts"><span><b>Offline</b>Talks to the camera over its own Wi‑Fi</span><span><b>Trim</b>Save only the clip you need</span><span><b>Yours</b>Downloads straight to your phone</span></div>
+      </div>
+    </section>
+
     <!-- ═════════ 5. CLOSER LOOK — features beside the camera ═════════ -->
     <section class="section closer" id="closer-look">
       <div class="container">
@@ -192,72 +262,6 @@
         </div>
 
         <button type="button" class="viewer-close" aria-label="Back to overview"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
-      </div>
-    </section>
-
-    <!-- ═════════ 6. THE APP — a finger taps through the real screens ═════════ -->
-    <section class="section appx" id="app" aria-label="The ACKO DriveCam app">
-      <div class="appx-pin" id="appx" data-flow>
-        <h2 class="headline-md appx-h">Find it. Clip it. Keep it.</h2>
-        <div class="appx-glow" aria-hidden="true"></div>
-        <div class="appx-copy" aria-live="polite">
-          <small class="appx-kick"><span class="appx-num">01 / 06</span> · <span class="appx-cap">Browse every trip</span></small>
-          <b class="appx-t">Every trip, tagged.</b>
-          <p class="appx-p">Browse, clip and save from your phone.</p>
-        </div>
-        <div class="appx-bg" aria-hidden="true"></div>
-        <div class="appx-stage">
-          <canvas class="appx-glow" aria-hidden="true"></canvas>
-          <div class="appx-tilt"><div class="appx-scr">
-              <img src="assets/app/02-trips.webp" width="720" height="1516" alt="All trips, with impacts flagged" />
-              <img src="assets/app/03-player.webp" width="720" height="1728" alt="A trip with its timeline of events" loading="lazy" />
-              <img src="assets/app/04-trim.webp" width="720" height="1516" alt="Trimming a clip" loading="lazy" />
-              <img src="assets/app/05-trim-5min.webp" width="720" height="1516" alt="A five minute clip selected" loading="lazy" />
-              <img src="assets/app/06-downloading.webp" width="720" height="1516" alt="Downloading the video" loading="lazy" />
-              <img src="assets/app/07-saved.webp" width="720" height="1516" alt="Video downloaded" loading="lazy" />
-              <div class="appx-island"></div><div class="appx-sheen"></div>
-              <div class="appx-ripple"></div><div class="appx-finger"></div>
-            </div></div>
-          <canvas class="appx-cv" aria-hidden="true"></canvas>
-        </div>
-        <ol class="appx-rail" aria-label="Steps"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M7.5 9h9M7.5 12h9M7.5 15h5.5"/></svg><span>Browse every trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.9v6.2l5-3.1z"/></svg><span>Pick the trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v8M8.8 12.8 12 16l3.2-3.2"/></svg><span>Download it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.8" cy="17.2" r="2.6"/><circle cx="17.2" cy="17.2" r="2.6"/><path d="M8.7 15.4 18 4.5M15.3 15.4 6 4.5"/></svg><span>Choose the length</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M12 8v6.6M9.6 12.4 12 14.8l2.4-2.4M10.6 18.3h2.8"/></svg><span>Saving to your phone</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.2 2.4 2.4 4.9-5.1"/></svg><span>Saved</span></li></ol>
-        <div class="appx-bar" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></div>
-        <div class="appx-facts"><span><b>Offline</b>Talks to the camera over its own Wi‑Fi</span><span><b>Trim</b>Save only the clip you need</span><span><b>Yours</b>Downloads straight to your phone</span></div>
-      </div>
-    </section>
-
-    <!-- ═════════ 4. PROOF — one timeline, three moments ═════════ -->
-    <section class="section proof pc" id="story" aria-label="Proof, not arguments">
-      <h2 class="headline-md pc-title">Proof, not arguments.</h2>
-      <div class="pc-track pre" data-pc tabindex="0" aria-label="Three moments DriveCam was built for. Swipe to see more.">
-        <figure class="pc-card" data-k="0">
-          <div class="ptl-frame pc-frame">
-            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
-            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 22:31:08</span><span>1440p · 156° · Night</span></div>
-            <span class="ptl-tag" aria-hidden="true">Signal · Green</span>
-          </div>
-          <figcaption><b>Wrong challan.</b> The challan says red. Your footage says green.</figcaption>
-        </figure>
-        <figure class="pc-card" data-k="1">
-          <div class="ptl-frame pc-frame">
-            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
-            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 18:07:44</span><span>1440p · 156° · Night</span></div>
-            <span class="ptl-tag" aria-hidden="true">Hard brake</span>
-          </div>
-          <figcaption><b>The cut-in.</b> They cut in and braked hard. Your footage shows the lane change and the gap.</figcaption>
-        </figure>
-        <figure class="pc-card" data-k="2">
-          <div class="ptl-frame pc-frame">
-            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
-            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 21:15:30</span><span>1440p · 156° · Night</span></div>
-            <span class="ptl-tag amber" aria-hidden="true">Impact detected · Clip locked</span>
-          </div>
-          <figcaption><b>The other driver’s story.</b> They say you hit them. Your footage shows who moved.</figcaption>
-        </figure>
-      </div>
-      <div class="pc-nav">
-        <button type="button" class="pc-btn" data-pc-prev aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-        <button type="button" class="pc-btn" data-pc-next aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
       </div>
     </section>
 

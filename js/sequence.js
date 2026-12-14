@@ -27,7 +27,7 @@ const coarseToFine = (count) => {
   return order;
 };
 
-export function imageSequence(canvas, { base, count, digits = 3, ext = 'webp', scale = (w, h, iw, ih) => Math.max(w / iw, h / ih), focus = () => 0.5 }) {   // scale: how big the frame is drawn (default: cover); focus(frame): which point across the frame (0–1) stays centred when its sides are cut off
+export function imageSequence(canvas, { base, count, digits = 3, ext = 'webp', scale = (w, h, iw, ih) => Math.max(w / iw, h / ih), focus = () => 0.5, place = null }) {   // scale: how big the frame is drawn (default: cover); focus(frame): which point across the frame (0–1) stays centred when its sides are cut off
   const ctx = canvas.getContext('2d');
   const frames = new Array(count);
   let w = 0, h = 0, shown = -1, started = false, all = false, want = 0;
@@ -71,10 +71,19 @@ export function imageSequence(canvas, { base, count, digits = 3, ext = 'webp', s
       if (j < 0) return false;
       if (j === shown) return true;
       const img = frames[j], s = scale(w, h, img.naturalWidth, img.naturalHeight);
-      const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+      let iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+      let x = Math.min(0, Math.max(w - iw, w / 2 - focus(j) * iw)), y = (h - ih) / 2;   // never leaves a gap at either side
+      const at = place && place(w, h, { x, y, w: iw, h: ih }, j);   // place: a different box for the frame (it may no longer fill the canvas)
+      if (at) ({ x, y, w: iw, h: ih } = at);
       ctx.clearRect(0, 0, w, h);
-      const x = Math.min(0, Math.max(w - iw, w / 2 - focus(j) * iw));   // never leaves a gap at either side
-      ctx.drawImage(img, x, (h - ih) / 2, iw, ih);
+      ctx.drawImage(img, x, y, iw, ih);
+      if (at && at.fade) {   // soften the frame's top and bottom edges into the black
+        const f = ih * at.fade, g = (y0, y1) => { const gr = ctx.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); return gr; };
+        ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = g(y, y + f); ctx.fillRect(x, y - 1, iw, f + 1);
+        ctx.fillStyle = g(y + ih, y + ih - f); ctx.fillRect(x, y + ih - f, iw, f + 1);
+        ctx.restore();
+      }
       shown = j;
       return true;
     },

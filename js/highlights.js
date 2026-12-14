@@ -139,6 +139,17 @@ const frameIn = (id, t) => {
   return segs[segs.length - 1][1];
 };
 
+/* narrow screens (phones, portrait tablets) see only a slice of the wide frame, so for the insurance beat the frame
+   shrinks to fit the whole car and the ACKO mark round it across the width (frame x 350–1450), below the headline;
+   its top and bottom edges fade into the black. FIT.m goes 0→1 with the camera's move down (frames 410–440). */
+const FIT = { m: 0 };
+const FIT_AT = [410, 440];
+const isNarrow = (w, h) => w / h < 1.2;
+const fitBox = (w, h, cover, m) => {
+  const s1 = w / 1100, l = (a, b) => a + (b - a) * m, fw = l(cover.w, 1920 * s1);
+  return { x: l(cover.x, w / 2 - 900 * s1), y: l(cover.y, h * 0.6 - 585 * s1), w: fw, h: (fw * 1080) / 1920, fade: 0.22 * m };
+};
+
 export async function initHighlights({ progress, beats }) {
   const section = document.getElementById('highlights'), canvas = section.querySelector('canvas[data-hx]');
   const $ = (s) => section.querySelector(s), $$ = (s) => [...section.querySelectorAll(s)];
@@ -146,7 +157,7 @@ export async function initHighlights({ progress, beats }) {
   section.classList.add('ready');
 
   const seqEl = $('[data-hx-seq]');
-  const seq = imageSequence(seqEl, { base: new URL('../assets/seq/full/f_', import.meta.url).href, count: LAST + 1, scale: fitScale, focus: (f) => (MOBILE.matches ? focusAt(f) : 0.5) });
+  const seq = imageSequence(seqEl, { base: new URL('../assets/seq/full/f_', import.meta.url).href, count: LAST + 1, scale: fitScale, focus: (f) => (MOBILE.matches ? focusAt(f) : 0.5), place: (w, h, cover) => (FIT.m > 0 ? fitBox(w, h, cover, FIT.m) : null) });
 
   /* ── overlays ── */
   const arts = Object.fromEntries($$('[data-art]').map((a) => [a.dataset.art, a]));
@@ -169,17 +180,21 @@ export async function initHighlights({ progress, beats }) {
      round the car, then a highlight runs along them ── */
   const loop = $('[data-hx-loop]'), LOOP = { on: false, raf: 0, t0: 0 };
   const placeLoop = () => {   // the same cover fit and framing as the canvas draws frame 489
-    const w = loop.clientWidth, h = loop.clientHeight; if (!w || !h) return;
+    const w = sticky.clientWidth, h = sticky.clientHeight; if (!w || !h) return;
     const s = fitScale(w, h, 1920, 1080), iw = 1920 * s, fx = MOBILE.matches ? focusAt(LAST) : 0.5;
     const x = Math.min(0, Math.max(w - iw, w / 2 - fx * iw));
     loop.style.setProperty('--loop-x', iw > w + 0.5 ? `${((x / (w - iw)) * 100).toFixed(3)}%` : '50%');
     loop.style.setProperty('--loop-y', '0px');
+    if (FIT.m > 0) {   // narrow screens, insurance beat: the same box the frame is drawn in
+      const b = fitBox(w, h, { x, y: (h - 1080 * s) / 2, w: iw, h: 1080 * s }, FIT.m);
+      Object.assign(loop.style, { objectFit: 'fill', maxWidth: 'none', inset: 'auto', left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    } else Object.assign(loop.style, { objectFit: '', maxWidth: '', inset: '', left: '', top: '', width: '', height: '' });
   };
-  new ResizeObserver(placeLoop).observe(loop); placeLoop();
+  new ResizeObserver(placeLoop).observe(sticky); placeLoop();
   const GROW = 1.5;   // seconds to wrap round the car
   const ribbonFrame = (now) => {
     const t = (now - LOOP.t0) / 1000, g = Math.min(1, t / GROW);
-    drawRibbons(loop, reduced ? 1 : 1 - Math.pow(1 - g, 3), reduced ? 0 : Math.max(0, t - GROW), MOBILE.matches);
+    drawRibbons(loop, reduced ? 1 : 1 - Math.pow(1 - g, 3), reduced ? 0 : Math.max(0, t - GROW));
     LOOP.raf = LOOP.on && !reduced ? requestAnimationFrame(ribbonFrame) : 0;
   };
   const showLoop = (on) => {
@@ -244,10 +259,13 @@ export async function initHighlights({ progress, beats }) {
     /* ── the video, laid straight over the 1440p view (no fade) ── */
     const so = id === 'video' ? 0 : 1;
     if (so !== seqO) { seqO = so; seqEl.style.opacity = String(so); if (so) seq.invalidate(); }
+    const narrow = isNarrow(sticky.clientWidth, sticky.clientHeight);
+    const m = (id === 'lock' || id === 'cover') && narrow ? ease01(clamp((f - FIT_AT[0]) / (FIT_AT[1] - FIT_AT[0]), 0, 1)) : 0;
+    if (Math.abs(m - FIT.m) > 0.0005 || (m === 0) !== (FIT.m === 0)) { FIT.m = m; seq.invalidate(); placeLoop(); }
     if (so) seq.draw(f / LAST);                          // draws only when the frame changes; the nearest loaded frame stands in meanwhile
     showLoop(visible && id === 'cover' && f >= AT.coverText);
     // insurance: as the camera comes down, the car eases lower and to the centre so the headline stays clear of it
-    const cz = (id === 'lock' || id === 'cover') && !MOBILE.matches ? ease01(clamp((f - ZOOM_IN[0]) / (ZOOM_IN[1] - ZOOM_IN[0]), 0, 1)) : 0;   // runs with the footage's own camera move (done while the camera lifts, frames 410–436, before the insurance part starts)
+    const cz = (id === 'lock' || id === 'cover') && !narrow ? ease01(clamp((f - ZOOM_IN[0]) / (ZOOM_IN[1] - ZOOM_IN[0]), 0, 1)) : 0;   // runs with the footage's own camera move (done while the camera lifts, frames 410–436, before the insurance part starts)
     if (Math.abs(cz - czShown) > 0.0005) { czShown = cz; section.style.setProperty('--cz', cz.toFixed(4)); }   // with the headline, on the final frame
 
     /* ── text follows the footage ── */
