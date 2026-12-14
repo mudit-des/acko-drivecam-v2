@@ -392,7 +392,7 @@ $$('.faq-list details').forEach((d) => {
   const span = () => sec.offsetHeight - pin.offsetHeight;
   const toP = (x) => HOLD + (1 - 2 * HOLD) * (travel ? x / travel : 0);           // card offset -> section progress
   const scrub = () => {
-    raf = 0; cur += (want - cur) * (reduced ? 1 : 0.18);
+    raf = 0; cur += (want - cur) * (reduced ? 1 : 0.12);
     if (Math.abs(want - cur) < 0.5) cur = want; else raf = requestAnimationFrame(scrub);
     track.scrollLeft = cur; ends();
   };
@@ -403,12 +403,19 @@ $$('.faq-list details').forEach((d) => {
   };
   const layout = () => {
     if (innerWidth === lastW && pinned) return; lastW = innerWidth;            // phones: ignore the address bar resizing the height
-    sec.classList.remove('pinned'); sec.style.removeProperty('--pc-travel');
+    sec.classList.remove('pinned', 'fit'); sec.style.removeProperty('--pc-travel'); sec.style.removeProperty('--pc-card');
+    const kids = [...pin.children], tall = () => kids.at(-1).getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+    const room = innerHeight - 56 - 36;                                           // under the nav bar, with a little air below
+    const over = tall() - room;
+    if (over > 0) {                                                               // short screens: narrow the cards until the row fits
+      const fr = $('.pc-frame', cards[0]), w = cards[0].offsetWidth, k = fr.offsetWidth / fr.offsetHeight;
+      sec.style.setProperty('--pc-card', `${Math.max(240, Math.floor(w - over * k))}px`); sec.classList.add('fit');
+    }
     travel = maxL();
-    const kids = [...pin.children], top = kids[0].getBoundingClientRect().top, bottom = kids.at(-1).getBoundingClientRect().bottom;
-    pinned = travel > 4 && bottom - top + 140 <= innerHeight;                    // only when the whole row fits on screen
+    pinned = travel > 4 && tall() <= room + 2;                                    // pins whenever the whole row fits
+    if (!pinned) { sec.classList.remove('fit'); sec.style.removeProperty('--pc-card'); travel = maxL(); }
     sec.classList.toggle('pinned', pinned);
-    if (pinned) { sec.style.setProperty('--pc-travel', `${Math.round(Math.max(travel * 1.5, innerHeight * 0.9))}px`); cur = want; onScroll(); }
+    if (pinned) { sec.style.setProperty('--pc-travel', `${Math.round(Math.max(travel * 3, innerHeight * 2.4))}px`); cur = want; onScroll(); }
     ends();
   };
   const go = (d) => {

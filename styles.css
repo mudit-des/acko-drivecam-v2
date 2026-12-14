@@ -1839,3 +1839,5 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .pc.pinned { height: calc(100svh + var(--pc-travel, 0px)); padding-block: 0; overflow: clip; }
 .pc.pinned .pc-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 56px; }
 .pc.pinned .pc-track { overflow-x: hidden; scroll-snap-type: none; cursor: default; }
+.pc.fit .pc-card { flex-basis: var(--pc-card); }
+.pc.pinned .pc-nav { margin-top: clamp(16px, 3svh, 40px); }
