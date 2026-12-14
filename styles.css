@@ -1697,13 +1697,13 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 #highlights .hx-seq { transform: scale(calc(1 + .15 * var(--cz, 0))); }
 #highlights .hx-loop { transform: scale(calc(1 + .15 * var(--cz, 0))) translate3d(0, var(--loop-y, 0px), 0); }
 
-/* closer look: white feature buttons and cards, with black icon and text */
-.closer .v-item, .closer .v-item.open { background: #fff !important; }
-.closer .v-item:not(.open):hover { background: #e8e8ed !important; }
-.closer .v-pill, .closer .v-item.open .v-pill { color: #000 !important; }
-.closer .v-card p { color: rgba(0,0,0,.64); }
-.closer .v-card strong { color: #000; }
-.closer .v-item::after { background: rgba(0,0,0,.35); }
+/* closer look: black feature buttons and cards on the grey panel, white text, a fine edge */
+.closer .v-item, .closer .v-item.open { background: #000 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.closer .v-item:not(.open):hover { background: #0e0e10 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.closer .v-pill, .closer .v-item.open .v-pill { color: #f5f5f7 !important; }
+.closer .v-card p { color: rgba(245,245,247,.62); }
+.closer .v-card strong { color: #f5f5f7; }
+.closer .v-item::after { background: rgba(255,255,255,.45); }
 
 /* ── Benefits: headline on top, the photo big and centred (cropped at the waist so the DriveCams read large), then the benefits ── */
 .insurance .ins-wrap { display: flex; flex-direction: column; align-items: center; width: min(1240px, 100% - var(--gutter, 40px) * 2); gap: 0; }
@@ -1781,3 +1781,31 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
   #appx > .appx-rail li { width: auto; min-width: 0; padding: 10px 4px; }
   #appx > .appx-copy { bottom: calc(4svh + 176px) !important; }
 }
+
+/* Benefits as cards: each point in its own glass card, icon in a purple tile */
+.insurance .ins-list { gap: 16px; }
+.insurance .ins-list li { position: relative; isolation: isolate; overflow: hidden; gap: 18px; padding: clamp(22px, 2vw, 30px); border-radius: 24px; background: linear-gradient(180deg, #1c1a22 0%, #141416 100%); border: 1px solid var(--hairline); transition: border-color .4s var(--ease), transform .4s var(--ease); }
+.insurance .ins-list li::before { content: ""; position: absolute; z-index: -1; width: 80%; aspect-ratio: 1; left: -30%; top: -55%; border-radius: 50%; background: radial-gradient(closest-side, rgba(146,111,243,.22), transparent); pointer-events: none; }
+.insurance .ins-list li:hover { border-color: rgba(146,111,243,.45); transform: translateY(-2px); }
+.insurance .ins-ico { width: 48px; height: 48px; border-radius: 14px; background: rgba(146,111,243,.16); box-shadow: inset 0 0 0 1px rgba(146,111,243,.28); }
+.insurance .ins-ico svg { width: 24px; height: 24px; stroke: #c4b0ff; }
+.insurance .ins-list strong { font-size: clamp(17px, 1.35vw, 20px); margin-bottom: 8px; letter-spacing: -0.01em; }
+.insurance .ins-list p { font-size: 15px; line-height: 1.5; }
+@media (max-width: 860px) { .insurance .ins-list { gap: 12px; } }
+@media (max-width: 520px) { .insurance .ins-list li { flex-direction: row; gap: 16px; padding: 20px; } .insurance .ins-ico { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .insurance .ins-list li { transition: none; } .insurance .ins-list li:hover { transform: none; } }
+
+/* FAQ, as on the ACKO DriveCam launch page, in dark: centred title, chevron rows, first answer open, "More questions" */
+.faq .headline-md { text-align: center; }
+.faq-list summary { font-size: clamp(17px, 1.5vw, 20px); padding: 24px 0; }
+.faq-list summary::after { width: 10px; height: 10px; margin-right: 4px; background: none; border: solid var(--text-2); border-width: 0 1.6px 1.6px 0; transform: translateY(-3px) rotate(45deg); transition: transform .45s var(--ease), border-color .3s; }
+.faq-list summary:hover::after { border-color: var(--text); }
+.faq-list details[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.faq-list details p { font-size: 16px; line-height: 1.6; padding-bottom: 26px; }
+.faq-list details p a { color: #b59cf5; text-decoration: underline; text-underline-offset: 3px; }
+.faq-toggle { display: block; margin: 36px auto 0; padding: 14px 28px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .3s var(--ease), border-color .3s var(--ease); }
+.faq-toggle:hover { background: #232326; border-color: rgba(255,255,255,.2); }
+.faq-toggle:focus-visible { outline: 2px solid #926ff3; outline-offset: 3px; }
+.faq-toggle[hidden] { display: none; }
+/* phones: the open feature pill gets a bright edge so it reads as selected among the black pills */
+@media (max-width: 860px) { .closer .v-item.open { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); } }

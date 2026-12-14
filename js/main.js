@@ -332,6 +332,15 @@ $$('.faq-list details').forEach((d) => {
   });
 });
 
+/* "More questions" shows the rest of the list, then hides itself */
+(() => {
+  const btn = $('[data-faq-more]'); if (!btn) return;
+  btn.addEventListener('click', () => {
+    $$('.faq-list .faq-more').forEach((d, i) => { d.hidden = false; if (!reduced) d.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 40, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards' }); });
+    btn.setAttribute('aria-expanded', 'true'); btn.hidden = true;
+  });
+})();
+
 /* ═══════════════════════════ local nav: active link + eased anchor scroll ═══════════════════════════ */
 (() => {
   const links = $$('.localnav-links a');
