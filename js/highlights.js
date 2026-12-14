@@ -183,6 +183,7 @@ export async function initHighlights({ progress, beats }) {
   const start = () => { seq.preload(); loadLoop(); };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
 
+  const ZOOM_IN = [410, 436]; let czShown = 0; const ease01 = (x) => x * x * (3 - 2 * x);
   const G = { amt: 0 };
   let visible = false, last = performance.now(), cur = '', text = null, zoomShown = -1, seqO = -1;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = performance.now(); if (!visible) { world.playing = false; world.play(false); showLoop(false); } }, { rootMargin: '60px' }).observe(section);
@@ -236,7 +237,10 @@ export async function initHighlights({ progress, beats }) {
     const so = id === 'video' ? 0 : 1;
     if (so !== seqO) { seqO = so; seqEl.style.opacity = String(so); if (so) seq.invalidate(); }
     if (so) seq.draw(f / LAST);                          // draws only when the frame changes; the nearest loaded frame stands in meanwhile
-    showLoop(visible && id === 'cover' && f >= AT.coverText);   // with the headline, on the final frame
+    showLoop(visible && id === 'cover' && f >= AT.coverText);
+    // insurance: as the camera comes down, the car eases lower and to the centre so the headline stays clear of it
+    const cz = (id === 'lock' || id === 'cover') && !MOBILE.matches ? ease01(clamp((f - ZOOM_IN[0]) / (ZOOM_IN[1] - ZOOM_IN[0]), 0, 1)) : 0;   // runs with the footage's own camera move (done while the camera lifts, frames 410–436, before the insurance part starts)
+    if (Math.abs(cz - czShown) > 0.0005) { czShown = cz; section.style.setProperty('--cz', cz.toFixed(4)); }   // with the headline, on the final frame
 
     /* ── text follows the footage ── */
     const textId = id === 'video' ? 'video'

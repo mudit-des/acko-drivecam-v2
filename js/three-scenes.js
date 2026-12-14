@@ -53,9 +53,9 @@ if (HERO === 'v2') {
   const rad = THREE.MathUtils.degToRad;
   // settled: a product shot at eye level with the surface (the lens at the height of the camera's base, looking level, so verticals stay
   // straight and the base sits on the horizon line); the frame is shifted so that line sits low, as in the reference
-  const DROP_PORTRAIT = -0.16, SHRINK = 1.22;
+  const DROP_PORTRAIT = -0.14, LIFT_PORTRAIT = 0.06, SHRINK = 1.22;   // phones: the camera is lifted toward the middle (first frame) and sits just below it (settled), so there is no empty gap above it
   const shrink = () => SHRINK * 100 / ANGLE.size, drop = (portrait) => portrait ? DROP_PORTRAIT * ANGLE.frame / -27 : ANGLE.frame / 100;   // SHRINK: the settled camera sits a little further away (smaller), as in the reference
-  const stage = new Stage(document.getElementById('hero-canvas-v2'), { fov: 25.5, distance: DIST, portraitFit: 0.9 })   /* 25.5°: the lens of the reference shot (solved from its corners) */;
+  const stage = new Stage(document.getElementById('hero-canvas-v2'), { fov: 25.5, distance: DIST, portraitFit: 0.62 })   /* 25.5°: the lens of the reference shot (solved from its corners) */;
   const r = stage.renderer;
   r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace;
   Object.values(stage.lights).forEach((l) => stage.scene.remove(l));
@@ -208,7 +208,8 @@ if (HERO === 'v2') {
 
   stage.onTick = (t, dt) => {
     const p = heroState.p, hh = stage.halfH(stage.fitDistance);
-    const load = reduced ? 1 : settle(clamp((performance.now() - heroState.loadedAt) / 2800));
+    // first load: the light, then the words, then the camera rises from below (from 1.3 s, over 2.6 s)
+    const load = reduced ? 1 : settle(clamp((performance.now() - heroState.loadedAt - 1300) / 2600));
     const startY = -hh - 1.1 - (1 - load) * 1.7 + 2 * hh * ANGLE.introY / 100;
     const target = { s: startY, m: inOut(map(p, 0.03, 0.88)) };
     if (first) { Object.assign(cur, target); first = false; }
@@ -239,7 +240,7 @@ if (HERO === 'v2') {
     stage.camera.position.set(look.x + zz.v * Math.sin(yaw), eye, zz.v * Math.cos(yaw));   // level: the camera looks straight across, never down
     stage.camera.position.y += zz.v * Math.tan(rad(ANGLE.pitch)) * mRot * (1 - k1);   // pitch: raise or lower the camera, still aimed at the base
     stage.camera.lookAt(look); stage.camera.rotateZ(rad(ANGLE.tilt) * mRot * (1 - k1));
-    const shift = lerp(stage.camera.aspect < 0.8 ? 0 : LIFT, drop(stage.camera.aspect < 0.8), mRot) * (1 - k1);
+    const shift = lerp(stage.camera.aspect < 0.8 ? LIFT_PORTRAIT : LIFT, drop(stage.camera.aspect < 0.8), mRot) * (1 - k1);
     let mid = 0;   // keep the model centred left to right (both frames and the move between), fading out as the push starts
     if (stage.w) { stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); stage.camera.updateMatrixWorld(); pivot.updateMatrixWorld(true); const lensX = ndc.set(LENS.x - bodyC.x, LENS.y - bodyC.y, LENS.front - bodyC.z).applyMatrix4(tip.matrixWorld).project(stage.camera).x;   // first frame: the lens (the part you see) on the centre line
       mid = ANGLE.autoCentre ? lerp(lensX, centreX(), mRot) / 2 * calm : 0; }
@@ -469,7 +470,7 @@ if (document.querySelector('[data-viewer]')) {
   }
   const pivot = new THREE.Group(); pivot.add(product.root); stage.scene.add(pivot);
   // wide screens: the features sit on the left, so the camera sits right of centre (Apple's product-viewer layout)
-  stage.onResize = (w, h) => { if (w > 860) stage.camera.setViewOffset(w, h, -w * 0.17, 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
+  stage.onResize = (w, h) => { if (innerWidth > 860) stage.camera.setViewOffset(w, h, -w * 0.17, 0, w, h); else stage.camera.clearViewOffset(); stage.camera.updateProjectionMatrix(); };
   stage.onResize(stage.w, stage.h);
 
   /* poses: rotation (rad), distance factor, product offset (scene units) */
@@ -509,9 +510,10 @@ if (document.querySelector('[data-viewer]')) {
   let state = 'overview', timers = [], flipT0 = 0, ledT0 = 0;
   const later = (fn, ms) => timers.push(setTimeout(fn, reduced ? 0 : ms));
   const NARROW = { layers: { d: 1.82, x: 1.55 }, fov: { d: 1.45, y: 0.4 }, storage: { d: 1.12, x: -0.7 }, controls: { d: 1.05 } };
+  const WIDE = { storage: { x: 0.12 }, layers: { x: 1.12, d: 1.18 } };   // desktop panel: the features list is on the left, so the camera stays right (the card comes out to the right)
   let wide = false;
   const setPose = (name) => {
-    const p = { ...POSE[name], ...(wide ? null : NARROW[name]) };
+    const p = { ...POSE[name], ...(wide ? WIDE[name] : NARROW[name]) };
     Object.assign(target, p);
     target.ry = p.ry + Math.round((pose.ry - p.ry) / TAU) * TAU;   // shortest way round
   };
@@ -565,7 +567,8 @@ if (document.querySelector('[data-viewer]')) {
   const end = () => { if (drag) target.ry += vel * 8; drag = null; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
 
-  const layout = (w) => { wide = w > 860; setPose(state); };
+  const offset = stage.onResize;
+  const layout = (w, h) => { wide = innerWidth > 860; offset && offset(w, h); setPose(state); };
   stage.onResize = layout; layout(stage.w, stage.h);
 
 
@@ -607,7 +610,7 @@ if (document.querySelector('[data-viewer]')) {
     pivot.rotation.set(pose.rx, pose.ry, 0);
     pivot.position.set(wide ? pose.x : pose.x * 0.35, pose.y, 0);
     pivot.updateMatrixWorld(true); rig(dt, state === 'flip');   // the lights follow which face is toward you
-    stage.camera.position.z = stage.fitDistance * pose.d;
+    stage.camera.position.z = stage.fitDistance * pose.d * (innerWidth > 860 ? 1.12 : 1);   // desktop panel: a little smaller, with room round it (as the reference)
     product.update(t);
 
     // labels follow their anchors

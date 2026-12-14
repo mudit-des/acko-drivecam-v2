@@ -73,7 +73,7 @@ function render(y) {
   hxState.p = clamp((y - L.hx.top - OV * L.vh) / Math.max(1, L.hx.h - L.vh - OV * L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const raw = pin(L.hero, y), hp = raw, zp = 0;          // the rise and turn use the whole fold; no push into the lens: the camera scrolls up and Highlights comes in from below
+    const raw = pin(L.hero, y), hp = clamp(raw / 0.7), zp = 0;   // the rise and settle use the first 70% of the fold; the last 30% holds the settled frame before the page moves on          // the rise and turn use the whole fold; no push into the lens: the camera scrolls up and Highlights comes in from below
     heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
     el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
@@ -356,36 +356,36 @@ $$('.faq-list details').forEach((d) => {
   }));
 })();
 
-/* ═══════════════════════════ proof: one timeline, three moments ═══════════════════════════ */
+/* ═══════════════════════════ proof: three cards, swipe between them ═══════════════════════════ */
 (() => {
-  const root = $('[data-ptl]'); if (!root) return;
-  const segs = $$('.ptl-strip i', root), chips = $$('.ptl-chips span', root), cap = $('.ptl-cap', root);
-  const time = $('[data-ptl-time]', root), tag = $('[data-ptl-tag]', root), stamp = $('[data-ptl-stamp]', root), h = $('[data-ptl-h]', root), p = $('[data-ptl-p]', root);
-  const S = [
-    { at: 5,  time: '03 DEC 22:31:08', tag: 'Signal · Green', amber: false, stamp: 'Crossed on green · on record', h: 'Wrong challan.', p: 'The challan says red. Your footage says green.' },
-    { at: 12, time: '03 DEC 18:07:44', tag: 'Hard brake', amber: false, stamp: 'Cut in, then braked · on record', h: 'The cut-in.', p: 'They cut in and slammed the brakes. Your footage shows the lane change and the gap.' },
-    { at: 19, time: '03 DEC 21:15:30', tag: 'Impact detected · Clip locked', amber: true, stamp: 'Impact detected · protected from being recorded over', h: 'The other driver’s story.', p: 'They say you hit them. Your footage shows who moved.' },
-  ];
-  let cur = -1, timer = 0, manual = false, inView = false, scene = null;
-  fontsReady.then(() => import('./proof.js')).then((m) => m.initProofScenes($('.ptl-canvas', root))).then((sc) => { scene = sc; if (cur >= 0) sc.set(cur); }).catch((e) => console.warn('[DriveCam] proof scenes unavailable', e));
-  const show = (k) => {
-    if (k === cur) return; const first = cur < 0; cur = k;
-    chips.forEach((c, i) => c.setAttribute('aria-selected', i === k));
-    scene?.set(k);
-    segs.forEach((sg, i) => sg.classList.toggle('lock', i === S[k].at));
-    time.textContent = S[k].time; tag.textContent = S[k].tag; tag.classList.toggle('amber', S[k].amber);
-    const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
-    if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 80); }
-  };
-  const arm = () => { clearTimeout(timer); if (reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, manual ? 11000 : 8400); };   // one pass of the scene, then the next; after a click it waits longer, then carries on
-  chips.forEach((c, i) => {
-    const go = () => { manual = true; show(i); arm(); };
-    c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  const track = $('[data-pc]'); if (!track) return;
+  const cards = $$('.pc-card', track), prev = $('[data-pc-prev]'), next = $('[data-pc-next]');
+  // each card plays its own moment
+  fontsReady.then(() => import('./proof.js')).then((m) => cards.forEach((c, i) => m.initProofScenes($('.ptl-canvas', c)).then((sc) => sc.set(i)))).catch((e) => console.warn('[DriveCam] proof scenes unavailable', e));
+  // the cards slide in from the right the first time the row comes into view
+  // the cards slide in from the right once the row is well into view. Snapping is off while they travel, so the
+  // off-screen cards can't drag the row's scroll position along; it starts again at the first card when they settle.
+  new IntersectionObserver(([e], o) => {
+    if (!e.isIntersecting) return; o.disconnect();
+    track.scrollLeft = 0; track.classList.add('in');
+    setTimeout(() => { track.classList.remove('pre'); track.scrollLeft = 0; ends(); }, reduced ? 0 : 1400);
+  }, { rootMargin: '0px 0px -30% 0px' }).observe(track);
+  const step = () => cards[0].offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 0);
+  const go = (d) => track.scrollBy({ left: d * step(), behavior: reduced ? 'auto' : 'smooth' });
+  prev.addEventListener('click', () => go(-1)); next.addEventListener('click', () => go(1));
+  const ends = () => { prev.disabled = track.scrollLeft < 4; next.disabled = track.scrollLeft > track.scrollWidth - track.clientWidth - 4; };
+  track.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); ends();
+  track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
+  // mouse drag to swipe (touch and trackpads scroll natively); it snaps to the next card
+  let down = null;
+  track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, l: track.scrollLeft }; track.classList.add('drag'); });
+  addEventListener('pointermove', (e) => { if (down) track.scrollLeft = down.l - (e.clientX - down.x); });
+  addEventListener('pointerup', () => {
+    if (!down) return; const moved = track.scrollLeft - down.l, from = down.l; down = null;
+    const n = Math.abs(moved) > 40 ? Math.sign(moved) : 0, s = step();
+    track.classList.remove('drag');
+    track.scrollTo({ left: Math.round(from / s + n) * s, behavior: reduced ? 'auto' : 'smooth' });
   });
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) arm(); else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
-  show(0);
-  // the Highlights box starts shrinking toward this frame: it turns into the first story (the red light) from its first frame
-  addEventListener('drivecam:dock', () => { show(0); scene?.restart(); scene?.force(); manual = false; arm(); });
 })();
 
 /* ═══════════════════════════ HUD clock ═══════════════════════════ */
@@ -414,23 +414,24 @@ $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HER
   const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), rail = $$('.appx-rail li', root), tilt = $('.appx-tilt', root);
   const tt = $('.appx-t', root), pp = $('.appx-p', root), copy = $('.appx-copy', root);
   const STEPS = [
-    { label: 'Browse every trip',     t: 'Every trip,<br>tagged and timed.', p: 'Browse, clip and download from your phone.' },
-    { label: 'Pick the trip',         t: 'Every impact,<br>flagged.',        p: 'Open a trip and see its timeline of events.',       tap: [.42, .32] },
-    { label: 'Download it',           t: 'Clip just the<br>moment.',         p: 'Tap download to start trimming.',                   tap: [.91, .364] },
-    { label: 'Choose the length',     t: 'Pick the<br>length.',              p: 'From a few seconds to five minutes.',               tap: [.19, .847] },
-    { label: 'Saving to your phone',  t: 'Straight to<br>your phone.',       p: 'The camera shares over its own Wi‑Fi. No internet needed.', tap: [.5, .926] },
-    { label: 'Saved',                 t: 'Saved.<br>Yours to keep.',         p: 'The clip is in your gallery, ready to share.' },
+    { label: 'Browse every trip',     t: 'Every trip, tagged.', p: 'Browse, clip and save from your phone.' },
+    { label: 'Pick the trip',         t: 'Every impact, flagged.', p: 'Open a trip to see what happened.',       tap: [.42, .32] },
+    { label: 'Download it',           t: 'Clip the moment.', p: 'Tap download to trim.',                   tap: [.91, .364] },
+    { label: 'Choose the length',     t: 'Pick the length.', p: 'A few seconds to five minutes.',               tap: [.19, .847] },
+    { label: 'Saving to your phone',  t: 'Straight to your phone.', p: 'Over the camera’s own Wi‑Fi. No internet needed.', tap: [.5, .926] },
+    { label: 'Saved',                 t: 'Saved. Yours to keep.', p: 'Ready to share from your gallery.' },
   ];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let k = -1, run = 0;
   const words = (s) => {
     copy.classList.add('swap');
-    setTimeout(() => { cap.textContent = s.label; tt.innerHTML = s.t; pp.textContent = s.p; copy.classList.remove('swap'); }, 120);
+    setTimeout(() => { cap.textContent = s.label; tt.innerHTML = s.t.replace('<br>', ' '); pp.textContent = s.p; copy.classList.remove('swap'); }, 120);
   };
   const paint = (j) => {
     imgs.forEach((im, i) => im.classList.toggle('on', i === j));
     bars.forEach((b, i) => { b.classList.toggle('on', i === j); b.classList.toggle('done', i < j); });
     rail.forEach((li, i) => { li.classList.toggle('on', i === j); li.classList.toggle('done', i < j); });
+    const ol = rail[j]?.parentElement; if (ol && ol.scrollWidth > ol.clientWidth) ol.scrollTo({ left: rail[j].offsetLeft - (ol.clientWidth - rail[j].offsetWidth) / 2, behavior: 'smooth' });   // phones: keep the current step in view
     num.textContent = String(j + 1).padStart(2, '0') + ' / 06';
   };
   // entering a step by scrolling forward: the finger taps the previous screen, then the next one opens
@@ -454,11 +455,108 @@ $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HER
     }
   }
   paint(0); k = 0;
-  new IntersectionObserver(([e]) => { if (e.isIntersecting) { k = -1; play(++loop, 0); } else { loop++; run++; fg.style.opacity = 0; } }, { threshold: 0.45 }).observe(root);
-  rail.forEach((li, i) => { li.addEventListener('click', () => { k = -1; play(++loop, i); }); });
 
-  if (matchMedia('(hover: hover)').matches) {
-    root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
-    root.addEventListener('pointerleave', () => { tilt.style.transform = ''; });
-  }
+  // scroll zoom-out (reference: we.mp4). 0: headline on top, the phone large and cropped below it; 1: the phone at rest in
+  // the middle, the step bar and the line of copy under it, the headline gone
+  const sec = root.closest('.appx'), head = $('.appx-h', root), stage = $('.appx-stage', root), cv = $('.appx-cv', root), railEl = $('.appx-rail', root), glowCv = $('.appx-glow', root), bgEl = $('.appx-bg', root);
+  const ease = (t) => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t), span = (t, a, b) => ease((t - a) / (b - a));
+  // the hand: the raw clip as frames with the screen cut out (fingers and bezel stay in front); the app screen sits
+  // under it, warped in 3D onto the phone's screen corners, tracked frame by frame
+  // the screen lives in a wrapper that is clipped to the glass every frame
+  const clipEl = document.createElement('div'); clipEl.className = 'appx-clip'; tilt.parentNode.insertBefore(clipEl, tilt); clipEl.appendChild(tilt);
+  // one frame per image (the clip, its bezel and the screen hole already combined). The files are fetched once and kept
+  // compressed; only the frames near the current one are decoded, off the main thread, so scrolling never waits on a decode
+  const DIR = 'assets/app/hand3/', SW = 1440, SH = 3148, N = 145, BL = [], BM = new Map(), PEND = new Set();
+  let track = null, shown = -1, loading = false;
+  const blob = (i) => BL[i] || (BL[i] = fetch(`${DIR}f/${String(i + 1).padStart(3, '0')}.avif`).then((r) => r.blob()));
+  const need = (i) => {
+    if (i < 0 || i >= N || BM.has(i) || PEND.has(i)) return; PEND.add(i);
+    blob(i).then((b) => createImageBitmap(b)).then((bm) => { PEND.delete(i); BM.set(i, bm); if (Math.abs(i - want) < 4) zr(); }, () => PEND.delete(i));
+  };
+  const keep = (c) => {
+    for (let d = 0; d <= 16; d++) { need(c + d); need(c - d); }
+    for (const [i, bm] of BM) if (Math.abs(i - c) > 26) { bm.close(); BM.delete(i); }
+  };
+  const load = () => {
+    if (loading) return; loading = true;
+    fetch(DIR + 'track.json').then((r) => r.json()).then((j) => { track = j; zoom(); });
+    keep(want); (async () => { for (let i = 0; i < N; i++) await blob(i).catch(() => {}); })();
+  };
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, { rootMargin: '1500px 0px' }).observe(sec);
+  const homo = (q) => {   // the screen rectangle (SW x SH) onto the quad tl, tr, br, bl
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = q, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    const det = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / det, h = (dx1 * dy3 - dx3 * dy1) / det;
+    const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+    return `matrix3d(${a / SW},${d / SW},0,${g / SW},${b / SH},${e / SH},0,${h / SH},0,0,1,0,${x0},${y0},0,1)`;
+  };
+  let want = 0, playing = false, tCur = null, railRight = 0, bS = 0, geo = '';
+  const measure = () => { railRight = railEl.offsetLeft + railEl.offsetWidth; };
+  measure(); addEventListener('resize', measure);
+  const zoom = () => {
+    const r = sec.getBoundingClientRect(), len = sec.offsetHeight - innerHeight, tT = reduced ? 1 : Math.min(1, Math.max(0, -r.top / Math.max(1, len * 0.8)));
+    // eased toward the scroll position, so the zoom glides instead of stepping with the wheel
+    tCur = tCur == null || reduced ? tT : tCur + (tT - tCur) * 0.09; if (Math.abs(tT - tCur) < 0.0005) tCur = tT; else zr();
+    const t = tCur;
+    const e = span(t, 0, 0.62), narrow = innerWidth < 761, vw = innerWidth, vh = innerHeight;
+    // the headline scrolls up and out with the page while the phone shrinks into place
+    const hu = span(t, 0, 0.3);
+    head.style.opacity = (1 - span(t, 0.1, 0.3)).toFixed(3);
+    head.style.transform = `translate3d(0, ${(-hu * innerHeight * 0.32).toFixed(1)}px, 0)`;
+    const cp = span(t, 0.45, 0.7), rb = span(t, 0.55, 0.8);
+    copy.style.opacity = cp.toFixed(3); copy.style.translate = `0 ${((1 - cp) * 18).toFixed(1)}px`;
+    railEl.style.opacity = rb.toFixed(3); railEl.style.translate = `0 ${((1 - rb) * 18).toFixed(1)}px`;
+    // the grey backdrop and the rim light hold for the first half of the clip, then fade to black by its last frame
+    const lit = (1 - span(t, 0.31, 0.62)).toFixed(3); if (bgEl) bgEl.style.opacity = lit; if (glowCv) glowCv.style.opacity = lit;
+    // placement measured from the reference frames (2000 x 1125): first frame, the screen's top edge is 64.1% of the
+    // height wide, centred at 52.9% across and 36.7% down; last frame, the screen is 74.2% of the height tall, centred at
+    // 68.9% across, its top 14.2% down. The clip's own screen corners (first and last frame) anchor both.
+    const T0 = { mid: 1013.25, top: 338, w: 664.7 }, T1 = { mid: 966.45, top: 46, h: 864.8 };
+    let s0, x0, y0, s1, x1, y1;
+    if (!narrow) {
+      y0 = vh * 0.367; s0 = Math.max(vh * 0.641 / T0.w, (vh - y0 + 4) / (1072 - T0.top)); x0 = vw * 0.5;   // centred   // the clip always reaches the bottom
+      s1 = vh * 0.742 / T1.h; y1 = vh * 0.142;
+      x1 = Math.max(vw * 0.689, railRight + 48 + s1 * 230);   // never on the menu
+    } else {
+      y0 = vh * 0.3; s0 = Math.max(Math.min(vh * 0.5, vw * 0.78) / T0.w, (vh - y0 + 4) / (1072 - T0.top)); x0 = vw * 0.5;
+      s1 = vh * 0.5 / T1.h; x1 = vw * 0.5; y1 = vh * 0.1;
+    }
+    const sc = s0 + (s1 - s0) * e, tx = (x0 - s0 * T0.mid) + ((x1 - s1 * T1.mid) - (x0 - s0 * T0.mid)) * e, ty = (y0 - s0 * T0.top) + ((y1 - s1 * T1.top) - (y0 - s0 * T0.top)) * e;
+    const B = Math.max(s0, s1), s = B;
+    if (B !== bS) { bS = B; stage.style.width = `${(1928 * B).toFixed(1)}px`; stage.style.height = `${(1072 * B).toFixed(1)}px`; }
+    stage.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${(sc / B).toFixed(5)})`;
+    want = Math.round(e * 144);
+    const gk = want + ':' + B;
+    if (track && gk !== geo) { geo = gk; keep(want);
+      const q = track.q[want], m = [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
+      tilt.style.transform = homo(q.map((v, i) => (m[i % 2] + (v - m[i % 2]) * 1.02) * s));   // a little larger than the hole
+      // ...and clipped to the phone's screen shape (the tracked corners, rounded like the glass), so it can never
+      // show past the bezel, whatever the frame's edges do
+      const p = q.map((v, i) => (m[i % 2] + (v - m[i % 2]) * 1.004) * s), P = (j) => [p[j * 2], p[j * 2 + 1]];
+      const at = (A, B, f) => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], fx = 0.085, fy = 0.039;
+      let d = '';
+      for (let j = 0; j < 4; j++) {
+        const C = P(j), Pr = P((j + 3) % 4), Nx = P((j + 1) % 4);
+        const fin = j % 2 ? fx : fy, fout = j % 2 ? fy : fx;   // tl: from the left edge (vertical) to the top edge
+        const a1 = at(C, Pr, fin), a2 = at(C, Nx, fout);
+        d += `${j ? 'L' : 'M'}${a1[0].toFixed(1)},${a1[1].toFixed(1)} Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${a2[0].toFixed(1)},${a2[1].toFixed(1)} `;
+      }
+      clipEl.style.clipPath = `path('${d}Z')`;
+    }
+    // the screens hold on the trips list while scrolling, and start playing once the phone has settled
+    if (e > 0.995 && !playing) { playing = true; k = -1; play(++loop, 0); }
+    else if (e < 0.98 && playing) { playing = false; loop++; run++; fg.style.opacity = 0; k = 0; paint(0); words(STEPS[0]); }
+    // the clip is never cut out: the grey backdrop is painted into the canvas and the untouched frame is laid over it
+    // keyed by its own brightness (its black background becomes the backdrop, so the hand and phone have no cut edge);
+    // the dark bezel goes back on top as it is, and the screen is cut out last
+    let f = -1; for (let d = 0; d <= 26 && f < 0; d++) { if (BM.has(want - d)) f = want - d; else if (BM.has(want + d)) f = want + d; }
+    if (f >= 0 && f !== shown) {
+      if (cv.width !== 1928) { cv.width = 1928; cv.height = 1072; }
+      const c = cv.getContext('2d'); c.clearRect(0, 0, 1928, 1072); c.drawImage(BM.get(f), 0, 0); shown = f;
+    }
+  };
+  let zq = 0; const zr = () => { if (!zq) zq = requestAnimationFrame(() => { zq = 0; zoom(); }); };
+  addEventListener('scroll', zr, { passive: true }); addEventListener('resize', zr); zoom();
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting && playing) { playing = false; loop++; run++; fg.style.opacity = 0; k = 0; paint(0); words(STEPS[0]); } }, { threshold: 0.2 }).observe(root);
+  rail.forEach((li, i) => { li.addEventListener('click', () => { playing = true; k = -1; play(++loop, i); }); });
+
 })();

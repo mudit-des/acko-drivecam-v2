@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-hero="v2">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -13,6 +13,7 @@
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
+  <script>document.documentElement.dataset.hero = "v2";</script>   <!-- one first fold: the default (the other versions were removed) -->
   <link rel="stylesheet" href="styles.css" />
 
   <script type="importmap">
@@ -62,6 +63,7 @@
       <a href="#highlights">Overview</a>
       <a href="#closer-look">Closer look</a>
       <a href="#app">App</a>
+      <a href="#story">Proof</a>
       <a href="#benefits">Benefits</a>
       <a href="#faq">FAQs</a>
     </div>
@@ -70,9 +72,9 @@
 
   <main id="top">
 
-    <!-- ═════════ 1. FIRST FOLD — camera only ═════════ -->
+    <!-- ═════════ 1. FIRST FOLD — the camera rises into a beam of light and turns to you ═════════ -->
 
-    <!-- The camera rises into a beam of light and turns to you as you scroll. -->
+    <!-- v2: the original. The camera rises into a beam of light and turns to you as you scroll. -->
     <section class="hero" data-fold="v2" aria-label="Introducing ACKO DriveCam">
       <div class="hero-sticky">
         <div class="beam" aria-hidden="true">
@@ -156,7 +158,8 @@
     <!-- ═════════ 5. CLOSER LOOK — features beside the camera ═════════ -->
     <section class="section closer" id="closer-look">
       <div class="container">
-        <h2 class="headline-md reveal">Take a closer look.</h2>
+        <h2 class="headline-md reveal closer-h">Take a close look</h2>
+        <p class="closer-sub reveal">Turn the camera round and see it up close. Pick a feature to see the wide‑angle lens, the 360° flip, the microSD slot and the privacy controls.</p>
       </div>
       <div class="viewer reveal" data-viewer data-state="overview">
         <div class="viewer-stage">
@@ -172,11 +175,11 @@
               <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Lens</span></button>
               <div class="v-card">
                 <p><strong>Quad HD, wide‑angle, night vision.</strong> 1440p video with a 156° field of view, clear even after dark.</p>
-                <div class="v-sub" role="group" aria-label="Lens views">
-                  <button type="button" data-sub="layers" aria-pressed="true">Inside the lens</button>
-                  <button type="button" data-sub="fov" aria-pressed="false">156° view</button>
-                </div>
               </div>
+            </li>
+            <li class="v-item" data-feature="fov">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>156° view</span></button>
+              <div class="v-card"><p><strong>156° wide.</strong> Sees the full road ahead, kerb to kerb, so nothing at the edges is missed.</p></div>
             </li>
             <li class="v-item" data-feature="flip">
               <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Flips 360°</span></button>
@@ -204,13 +207,13 @@
         <div class="appx-glow" aria-hidden="true"></div>
         <div class="appx-copy" aria-live="polite">
           <small class="appx-kick"><span class="appx-num">01 / 06</span> · <span class="appx-cap">Browse every trip</span></small>
-          <b class="appx-t">Every trip,<br>tagged and timed.</b>
-          <p class="appx-p">Browse, clip and download from your phone.</p>
+          <b class="appx-t">Every trip, tagged.</b>
+          <p class="appx-p">Browse, clip and save from your phone.</p>
         </div>
-        <div class="appx-rig"><div class="appx-tilt"><div class="appx-float">
-          <div class="appx-ph">
-            <i class="appx-btn a"></i><i class="appx-btn b"></i><i class="appx-btn c"></i><i class="appx-btn d"></i>
-            <div class="appx-bez"><div class="appx-scr">
+        <div class="appx-bg" aria-hidden="true"></div>
+        <div class="appx-stage">
+          <canvas class="appx-glow" aria-hidden="true"></canvas>
+          <div class="appx-tilt"><div class="appx-scr">
               <img src="assets/app/02-trips.webp" width="720" height="1516" alt="All trips, with impacts flagged" />
               <img src="assets/app/03-player.webp" width="720" height="1728" alt="A trip with its timeline of events" loading="lazy" />
               <img src="assets/app/04-trim.webp" width="720" height="1516" alt="Trimming a clip" loading="lazy" />
@@ -220,11 +223,46 @@
               <div class="appx-island"></div><div class="appx-sheen"></div>
               <div class="appx-ripple"></div><div class="appx-finger"></div>
             </div></div>
-          </div>
-        </div></div></div>
-        <ol class="appx-rail" aria-label="Steps"><li>Browse every trip</li><li>Pick the trip</li><li>Download it</li><li>Choose the length</li><li>Saving to your phone</li><li>Saved</li></ol>
+          <canvas class="appx-cv" aria-hidden="true"></canvas>
+        </div>
+        <ol class="appx-rail" aria-label="Steps"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M7.5 9h9M7.5 12h9M7.5 15h5.5"/></svg><span>Browse every trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.9v6.2l5-3.1z"/></svg><span>Pick the trip</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v8M8.8 12.8 12 16l3.2-3.2"/></svg><span>Download it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.8" cy="17.2" r="2.6"/><circle cx="17.2" cy="17.2" r="2.6"/><path d="M8.7 15.4 18 4.5M15.3 15.4 6 4.5"/></svg><span>Choose the length</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M12 8v6.6M9.6 12.4 12 14.8l2.4-2.4M10.6 18.3h2.8"/></svg><span>Saving to your phone</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.2 2.4 2.4 4.9-5.1"/></svg><span>Saved</span></li></ol>
         <div class="appx-bar" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></div>
         <div class="appx-facts"><span><b>Offline</b>Talks to the camera over its own Wi‑Fi</span><span><b>Trim</b>Save only the clip you need</span><span><b>Yours</b>Downloads straight to your phone</span></div>
+      </div>
+    </section>
+
+    <!-- ═════════ 4. PROOF — one timeline, three moments ═════════ -->
+    <section class="section proof pc" id="story" aria-label="Proof, not arguments">
+      <h2 class="headline-md pc-title">Proof, not arguments.</h2>
+      <div class="pc-track pre" data-pc tabindex="0" aria-label="Three moments DriveCam was built for. Swipe to see more.">
+        <figure class="pc-card" data-k="0">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 22:31:08</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag" aria-hidden="true">Signal · Green</span>
+          </div>
+          <figcaption><b>Wrong challan.</b> The challan says red. Your footage says green.</figcaption>
+        </figure>
+        <figure class="pc-card" data-k="1">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 18:07:44</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag" aria-hidden="true">Hard brake</span>
+          </div>
+          <figcaption><b>The cut-in.</b> They cut in and braked hard. Your footage shows the lane change and the gap.</figcaption>
+        </figure>
+        <figure class="pc-card" data-k="2">
+          <div class="ptl-frame pc-frame">
+            <canvas class="ptl-canvas" role="img" aria-label="Top-down view of the moment, as DriveCam records it"></canvas>
+            <div class="ptl-hud" aria-hidden="true"><span class="ptl-rec"><i></i>REC</span><span>03 DEC 21:15:30</span><span>1440p · 156° · Night</span></div>
+            <span class="ptl-tag amber" aria-hidden="true">Impact detected · Clip locked</span>
+          </div>
+          <figcaption><b>The other driver’s story.</b> They say you hit them. Your footage shows who moved.</figcaption>
+        </figure>
+      </div>
+      <div class="pc-nav">
+        <button type="button" class="pc-btn" data-pc-prev aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="pc-btn" data-pc-next aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
       </div>
     </section>
 
@@ -244,8 +282,8 @@
           </figure>
         </div>
         <div class="ins-copy">
-          <p class="headline-md muted reveal">Proof settles the argument.<br />It doesn’t fix the car.</p>
-          <h2 class="headline-lg reveal">So we built DriveCam into <span class="accent">your car insurance.</span></h2>
+          <p class="headline-md muted reveal">Proof settles the argument. It doesn’t fix the car.</p>
+          <h2 class="headline-lg reveal">So we built DriveCam into<br /><span class="accent">your car insurance.</span></h2>
           <p class="body-lg reveal">An industry‑first premium insurance plan with a dashcam.</p>
           <ul class="ins-list" role="list">
             <li class="reveal"><span class="ins-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v5H5a1 1 0 01-1-1v-4zM20 14h-3v5h2a1 1 0 001-1v-4zM17 19c0 1.5-2 2-5 2"/></svg></span><div><strong>Relationship manager</strong><p>A dedicated claims manager. You make one call, and they stay with you until your car is back.</p></div></li>
@@ -381,8 +419,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- review control: compare the three first-fold versions (remove before launch) -->
 
 </body>
 </html>
