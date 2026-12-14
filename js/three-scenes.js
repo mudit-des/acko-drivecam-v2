@@ -42,7 +42,7 @@ if (HERO === 'v2') {
   const ANGLE_DEFAULT = {
     ...HERO_LIGHT,   // the lights (shared with the closer look); the values below come after, so they win
     turn: 25, tilt: 0, pitch: 4, size: 112, frame: -37,                                // camera: angle (deg), size (%), where it sits in the frame (% of height). pitch +: the eye is above the floor, so it can see the reflection
-    edgeFwd: -231, edgeUp: 13, edgeAngle: 1, edgeGlow: 135, faceLight: 105, bgGlow: 110,    // floor: where its far edge meets the backdrop (% of camera depth from the front), raise (% of height), extra angle (deg); brightness of horizon, floor, backdrop (%)
+    edgeFwd: -231, edgeUp: 13, edgeAngle: 1, edgeGlow: 135, faceLight: 105, bgGlow: 60,     // floor: where its far edge meets the backdrop (% of camera depth from the front), raise (% of height), extra angle (deg); brightness of horizon, floor, backdrop (%)
     reflect: 92, reflectFade: 22, reflectBlur: 100, lean: 14.5, tipBack: 11.5, mount: 0, shiftX: 0,
     introY: 5.8, introTilt: -55.2, introTurn: 17.8, introSize: 125, beamPower: 250, introBg: 0,
     autoCentre: 1, introX: 3.6, introZ: 1.03, introRoll: -7.1, setX: -0.01, setY: -0.1, setZ: -0.01, setRx: -7.4, setRy: 5.2, setRz: 1.6, setS: 103,   // the gizmo: the model's position (units), rotation (deg) and size (%) on the first and the settled frame   // first frame: start height (% of screen, + higher), lens-up tilt and turn (deg), size (%), light beam (%), blue backdrop showing (%)
