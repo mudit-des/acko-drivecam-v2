@@ -13,7 +13,7 @@
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
-  <script>(function () { var h = (new URLSearchParams(location.search).get("hero") || "2").toLowerCase(); document.documentElement.dataset.hero = /^(v2|2|a|b|c)$/.test(h) ? h : "2"; })();</script>
+  <script>(function () { var h = (new URLSearchParams(location.search).get("hero") || "v2").toLowerCase(); document.documentElement.dataset.hero = /^(v2|2|a|b|c)$/.test(h) ? h : "v2"; })();</script>
   <link rel="stylesheet" href="styles.css" />
 
   <script type="importmap">
@@ -61,9 +61,8 @@
     <a class="localnav-title" href="#top"><svg class="logo" role="img" aria-label="ACKO"><use href="#acko-logo" /></svg><span>DriveCam</span></a>
     <div class="localnav-links">
       <a href="#highlights">Overview</a>
-      <a href="#camera">Camera</a>
-      <a href="#story">Proof</a>
       <a href="#closer-look">Closer look</a>
+      <a href="#app">App</a>
       <a href="#benefits">Benefits</a>
       <a href="#faq">FAQs</a>
     </div>
@@ -81,28 +80,19 @@
           <i class="beam-wide"></i><i class="beam-core"></i><i class="beam-source"></i>
         </div>
         <div class="floor-glow" aria-hidden="true"></div>
+        <!-- the studio set: a deep gradient with a violet glow on the horizon, and the surface the camera settles on -->
+        <div class="set" aria-hidden="true"><i class="set-glow"></i><i class="set-ledge"></i><i class="set-reflect"></i><i class="set-shadow"></i><i class="set-glint"></i></div>
         <canvas class="stage-canvas" id="hero-canvas-v2" aria-hidden="true"></canvas>
 
         <div class="hero-intro">
           <h1 class="hero-title">
             <span class="ln">Introducing the</span>
-            <span class="ln strong">ACKO DriveCam.</span>
+            <span class="ln strong">AckoDrive-cam</span>
           </h1>
-          <p class="hero-sub ln">Our premium car insurance, now paired with a dashcam.</p>
+          <p class="hero-sub ln">Our premium insurance is now paired with dash cam</p>
         </div>
 
-        <div class="hero-end">
-          <div class="hero-end-copy">
-            <p class="eyebrow ln">ACKO DriveCam</p>
-            <p class="hero-end-title ln">Proof, not arguments.</p>
-          </div>
-          <div class="hero-pill ln">
-            <span>Comes with ACKO car insurance</span>
-            <a class="btn btn-sm" href="#early-access">Get early access</a>
-          </div>
-        </div>
-
-        <div class="scroll-cue" aria-hidden="true"><span></span></div>
+        <div class="scroll-cue" aria-hidden="true"><span class="sc-mouse"></span><span class="sc-chev"></span><span class="sc-label sc-mouse-l">Explore</span><span class="sc-label sc-touch-l">Swipe to explore</span></div>
       </div>
     </section>
 
@@ -157,6 +147,7 @@
     </section>
 
     <!-- 2: the object beside large type (kept from v3). -->
+    <div class="hero2-track" id="hero-track">
     <section class="hero2" id="hero" aria-label="Introducing ACKO DriveCam">
       <div class="hero2-type" aria-hidden="true">DriveCam</div>
       <canvas class="stage-canvas" id="hero-canvas" aria-hidden="true"></canvas>
@@ -172,11 +163,17 @@
         <li><b>Auto‑lock</b><span>On impact</span></li>
       </ul>
     </section>
+    </div>
 
-    <!-- ═════════ 2. HIGHLIGHTS — one continuous shot, scrubbed by scroll ═════════ -->
+    <!-- ═════════ 2. HIGHLIGHTS — one full-screen top-down scene, scrubbed by scroll (v5) ═════════ -->
     <section class="hx" id="highlights" aria-label="Highlights">
       <div class="hx-sticky">
+        <!-- 1440p: the dash-cam view at night (looping video: assets/video/night-drive.mp4, through the dash-cam lens) -->
         <canvas class="hx-canvas" data-hx aria-hidden="true"></canvas>
+        <!-- then one video, scrubbed by scroll (frames from magnific_location_ksIgBOo16B_1.mp4); the 1440p view shows through its lens -->
+        <canvas class="hx-seq" data-hx-seq aria-hidden="true"></canvas>
+        <!-- on the final frame: assets/video/insurance-loop.mp4 (the original file, untouched), lined up with frame 489, fades in and loops -->
+        <video class="hx-loop" data-hx-loop muted loop playsinline preload="none" aria-hidden="true"></video>
         <div class="hx-shade" aria-hidden="true"></div>
 
         <div class="hud hud-top hx-hud" aria-hidden="true">
@@ -197,22 +194,16 @@
           <article class="hx-beat" data-art="lock">
             <p class="eyebrow">Impact</p>
             <h2 class="headline-lg">Footage locks on impact.</h2>
-            <p class="body-lg">The instant it senses an impact, the clip is protected from being recorded over.</p>
+            <p class="body-lg">It starts when your car does. The instant it senses an impact, the clip is protected from being recorded over.</p>
           </article>
         </div>
 
         <!-- the insurance fold: a shield over the car -->
         <article class="hx-cover" data-art="cover">
-          <svg class="shield" viewBox="0 0 120 138" aria-hidden="true">
-            <defs>
-              <linearGradient id="shield-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ab8dff" /><stop offset=".48" stop-color="#6f47ea" /><stop offset="1" stop-color="#3d1da3" /></linearGradient>
-              <linearGradient id="shield-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient>
-            </defs>
-            <path d="M60 5c15 9 31 13 47 14v43c0 33-21 56-47 70C34 118 13 95 13 62V19c16-1 32-5 47-14z" fill="url(#shield-fill)" />
-            <path d="M60 5c15 9 31 13 47 14v25C82 40 40 46 13 66V19c16-1 32-5 47-14z" fill="url(#shield-sheen)" />
-            <path d="M60 5c15 9 31 13 47 14v43c0 33-21 56-47 70C34 118 13 95 13 62V19c16-1 32-5 47-14z" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.4" />
-            <use href="#acko-logo-mono" x="24" y="51" width="72" height="17.3" />
-          </svg>
+          <div class="shield" aria-hidden="true">
+            <span class="shield-glow"></span>
+            <span class="shield-spin"><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:1" /><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:2" /><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:3" /><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:4" /><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:5" /><img class="shield-edge" src="assets/img/acko-shield.webp" alt="" style="--z:6" /><img class="shield-face" src="assets/img/acko-shield.webp" alt="" width="387" height="460" /><span class="shield-sheen"></span></span>
+          </div>
           <h2 class="headline-lg">Comes with ACKO car&nbsp;insurance.</h2>
           <p class="body-lg">No extra cost for the camera.</p>
           <i class="tether"></i>
@@ -222,7 +213,6 @@
           <span class="l" aria-hidden="true">Without night vision</span><span class="r" aria-hidden="true">DriveCam</span>
           <button class="hx-grip" type="button" role="slider" aria-label="Compare the view with and without night vision" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><em>Drag</em></button>
         </div>
-        <div class="hx-clips" aria-hidden="true"><p><b>Loop recording</b><em>Locked clip</em></p><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 
         <ol class="hx-rail" aria-label="Highlights">
           <li data-beat="video" role="button" tabindex="0"><span>Quad HD</span></li>
@@ -230,75 +220,6 @@
           <li data-beat="lock" role="button" tabindex="0"><span>Locks on impact</span></li>
           <li data-beat="cover" role="button" tabindex="0"><span>Insurance</span></li>
         </ol>
-      </div>
-    </section>
-
-    <!-- ═════════ 3. CAMERA — the lens zooms in; the road stories open inside it ═════════ -->
-    <section class="camera" id="camera" aria-label="Camera">
-      <div class="camera-sticky">
-        <canvas class="stage-canvas" id="macro-canvas" aria-hidden="true"></canvas>
-        <div class="camera-title">
-          <p class="eyebrow">Camera</p>
-          <h2 class="headline-lg">Sees what you saw.</h2>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═════════ 4. PROOF — the road film tells three stories ═════════ -->
-    <section class="story" id="story" aria-label="Proof, not arguments">
-      <div class="story-sticky">
-        <div class="film-frame">
-          <canvas data-story aria-label="DriveCam footage of a night drive"></canvas>
-          <div class="story-shade" aria-hidden="true"></div>
-
-          <div class="story-marks" aria-hidden="true">
-            <div class="mark" data-mark="signal"><span class="tag">Signal · Green</span></div>
-            <div class="mark" data-mark="rage:plate"><span class="tag">Number plate</span></div>
-          </div>
-
-          <div class="hud hud-top" aria-hidden="true">
-            <span class="hud-rec"><i></i>REC</span>
-            <span class="hud-time" data-clock></span>
-            <span class="hud-spec">1440p · 156° · Night</span>
-          </div>
-
-          <div class="story-ui">
-            <div class="story-chapters">
-              <article class="chapter">
-                <p class="ch-num">01</p>
-                <h3>Wrong challan.</h3>
-                <p>The challan says red. Your footage says green.</p>
-              </article>
-              <article class="chapter">
-                <p class="ch-num">02</p>
-                <h3>Road rage.</h3>
-                <p>Every swerve, every brake check, every number plate. On record.</p>
-              </article>
-              <article class="chapter">
-                <p class="ch-num">03</p>
-                <h3>The other driver’s story.</h3>
-                <p>They say you hit them. Your footage shows who moved.</p>
-              </article>
-            </div>
-
-            <ol class="story-log" aria-hidden="true">
-              <li><i class="ic tick"></i><span><b>Crossed on green</b><small><span data-crossed>00:00:00</span> · on record</small></span></li>
-              <li><i class="ic tick"></i><span><b>Number plate captured</b><small>KA 01 AB 1234</small></span></li>
-              <li class="amber"><i class="ic lock"></i><span><b data-impact>Impact detected</b><small>Protected from being recorded over</small></span></li>
-            </ol>
-
-            <ol class="story-progress" aria-hidden="true"><li></li><li></li><li></li></ol>
-          </div>
-
-          <div class="chapter story-final">
-            <h2 class="headline-lg">Now you have proof,<br />not arguments.</h2>
-            <ul class="proof-row" aria-hidden="true">
-              <li><i class="ic tick"></i>Crossed on green</li>
-              <li><i class="ic tick"></i>Number plate captured</li>
-              <li class="amber"><i class="ic lock"></i>Clip locked</li>
-            </ul>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -346,126 +267,63 @@
       </div>
     </section>
 
-    <!-- ═════════ 8. RECORDING ═════════ -->
-    <section class="section recording" id="recording">
-      <div class="container center">
-        <p class="eyebrow reveal">Recording</p>
-        <h2 class="headline-lg reveal">It just records.<br />And keeps what matters.</h2>
-      </div>
-
-      <div class="container">
-        <div class="rec-panel reveal" data-rec-state="always" aria-hidden="true">
-          <div class="rec-loop">
-            <div class="rec-status">
-              <span class="st st-always"><span class="hud-rec"><i></i>REC</span><em>Loop recording</em></span>
-              <span class="st st-impact"><span class="lock-chip">Impact detected</span><em>Clip protected from being recorded over</em></span>
-            </div>
-            <div class="gsensor">
-              <span class="gsensor-label">G‑sensor</span>
-              <svg class="gforce gforce-idle" viewBox="0 0 600 120" preserveAspectRatio="none">
-                <path d="M0 60 L40 59 L70 61 L110 60 L150 58.5 L190 61 L230 60 L270 59 L300 61.5 L340 60 L380 58.8 L420 60.6 L460 59.4 L500 60.8 L540 59.6 L600 60" />
-              </svg>
-              <svg class="gforce gforce-lg" viewBox="0 0 600 120" preserveAspectRatio="none">
-                <path d="M0 60 L180 60 L210 57 L235 63 L262 60 L284 60 L296 12 L308 108 L318 26 L328 86 L338 50 L356 62 L390 60 L600 60" />
-              </svg>
-            </div>
-            <div class="strip"><div class="strip-track"></div></div>
-            <div class="storage"><span>microSD</span><div class="bar"><i></i></div><span>Oldest clips recorded over</span></div>
-          </div>
-
-          <div class="rec-phone">
-            <div class="phone">
-              <div class="phone-island"></div>
-              <p class="phone-title">Your drives</p>
-              <p class="phone-sub">Connected to DriveCam over Wi‑Fi</p>
-              <ul class="phone-list">
-                <li><img class="thumb" alt="" /><span><b>Today, 6:42 pm</b><small class="amber">Locked · 0:30</small></span><i>↓</i></li>
-                <li><img class="thumb" alt="" /><span><b>Today, 9:15 am</b><small>0:45</small></span><i>↓</i></li>
-                <li><img class="thumb" alt="" /><span><b>Yesterday, 8:03 pm</b><small>1:00</small></span><i>↓</i></li>
-                <li><img class="thumb" alt="" /><span><b>Yesterday, 7:21 pm</b><small>1:00</small></span><i>↓</i></li>
-              </ul>
-            </div>
-          </div>
+    <!-- ═════════ 6. THE APP — a finger taps through the real screens ═════════ -->
+    <section class="section appx" id="app" aria-label="The ACKO DriveCam app">
+      <div class="appx-pin" id="appx" data-flow>
+        <h2 class="headline-md appx-h">Find it. Clip it. Keep it.</h2>
+        <div class="appx-glow" aria-hidden="true"></div>
+        <div class="appx-copy" aria-live="polite">
+          <small class="appx-kick"><span class="appx-num">01 / 06</span> · <span class="appx-cap">Browse every trip</span></small>
+          <b class="appx-t">Every trip,<br>tagged and timed.</b>
+          <p class="appx-p">Browse, clip and download from your phone.</p>
         </div>
-
-        <div class="rec-controls">
-          <div class="segmented" role="tablist" aria-label="How DriveCam records" data-rec-tabs>
-            <button role="tab" aria-selected="true" data-state="always">Always recording</button>
-            <button role="tab" aria-selected="false" data-state="impact">Locks on impact</button>
-            <button role="tab" aria-selected="false" data-state="offline">No internet needed</button>
+        <div class="appx-rig"><div class="appx-tilt"><div class="appx-float">
+          <div class="appx-ph">
+            <i class="appx-btn a"></i><i class="appx-btn b"></i><i class="appx-btn c"></i><i class="appx-btn d"></i>
+            <div class="appx-bez"><div class="appx-scr">
+              <img src="assets/app/02-trips.webp" width="720" height="1516" alt="All trips, with impacts flagged" />
+              <img src="assets/app/03-player.webp" width="720" height="1728" alt="A trip with its timeline of events" loading="lazy" />
+              <img src="assets/app/04-trim.webp" width="720" height="1516" alt="Trimming a clip" loading="lazy" />
+              <img src="assets/app/05-trim-5min.webp" width="720" height="1516" alt="A five minute clip selected" loading="lazy" />
+              <img src="assets/app/06-downloading.webp" width="720" height="1516" alt="Downloading the video" loading="lazy" />
+              <img src="assets/app/07-saved.webp" width="720" height="1516" alt="Video downloaded" loading="lazy" />
+              <div class="appx-island"></div><div class="appx-sheen"></div>
+              <div class="appx-ripple"></div><div class="appx-finger"></div>
+            </div></div>
           </div>
-          <p class="caption-swap rec-caption" aria-live="polite"><span><strong>Always recording.</strong> It starts when your car does. Nothing to press, nothing to remember.</span></p>
-        </div>
+        </div></div></div>
+        <ol class="appx-rail" aria-label="Steps"><li>Browse every trip</li><li>Pick the trip</li><li>Download it</li><li>Choose the length</li><li>Saving to your phone</li><li>Saved</li></ol>
+        <div class="appx-bar" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+        <div class="appx-facts"><span><b>Offline</b>Talks to the camera over its own Wi‑Fi</span><span><b>Trim</b>Save only the clip you need</span><span><b>Yours</b>Downloads straight to your phone</span></div>
       </div>
     </section>
 
-    <!-- ═════════ 9. PRIVACY ═════════ -->
-    <section class="section privacy" id="privacy">
-      <div class="container">
-        <p class="eyebrow reveal">Privacy</p>
-        <h2 class="headline-lg reveal">Your footage.<br />Yours alone.</h2>
-        <div class="privacy-grid">
-          <figure class="privacy-shot reveal">
-            <img data-still="card" alt="DriveCam with its microSD card part-way out of the slot" />
-            <figcaption>Recordings stay on the microSD card in your camera.</figcaption>
+    <!-- ═════════ 10. INSURANCE — what comes with it, beside the ambassadors ═════════ -->
+    <section class="section insurance" id="insurance">
+      <span id="benefits" class="anchor"></span>
+      <div class="ins-wrap">
+        <div class="duo" data-duo>
+          <div class="duo-light" aria-hidden="true"><i></i><i></i></div>
+          <figure class="person person-a">
+            <canvas data-person="dhoni" role="img" aria-label="ACKO brand ambassador holding up the DriveCam"></canvas>
+            <span class="focus" aria-hidden="true"><b><i></i>DriveCam</b></span>
           </figure>
-          <dl class="privacy-facts">
-            <div class="reveal"><dt>On your card</dt><dd>Stored on your microSD card, up to 512GB. Not on our servers.</dd></div>
-            <div class="reveal"><dt>Out of our reach</dt><dd>ACKO can’t access your recordings.</dd></div>
-            <div class="reveal"><dt>Shared by you</dt><dd>You share a clip only if you choose to.</dd></div>
-            <div class="reveal"><dt>Off when you say</dt><dd>Switch off the camera or the microphone any time.</dd></div>
-          </dl>
+          <figure class="person person-b">
+            <canvas data-person="madhavan" role="img" aria-label="ACKO brand ambassador holding up the DriveCam"></canvas>
+            <span class="focus" aria-hidden="true"><b><i></i>DriveCam</b></span>
+          </figure>
         </div>
-      </div>
-    </section>
-
-    <!-- ═════════ 10. INSURANCE — the bridge, with the ambassadors ═════════ -->
-    <section class="section bridge" id="insurance">
-      <div class="container center">
-        <p class="headline-md muted reveal">Proof settles the argument.<br />It doesn’t fix the car.</p>
-        <h2 class="headline-xl gradient-text reveal">So we built DriveCam into your car insurance.</h2>
-        <p class="body-lg reveal">An industry‑first premium insurance plan with a dashcam.</p>
-      </div>
-      <div class="duo" data-duo>
-        <div class="duo-light" aria-hidden="true"><i></i><i></i></div>
-        <figure class="person person-a">
-          <canvas data-person="dhoni" role="img" aria-label="ACKO brand ambassador holding up the DriveCam"></canvas>
-          <span class="focus" aria-hidden="true"><b><i></i>DriveCam</b></span>
-        </figure>
-        <figure class="person person-b">
-          <canvas data-person="madhavan" role="img" aria-label="ACKO brand ambassador holding up the DriveCam"></canvas>
-          <span class="focus" aria-hidden="true"><b><i></i>DriveCam</b></span>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ═════════ 11. BENEFITS ═════════ -->
-    <section class="section benefits" id="benefits">
-      <div class="container">
-        <h2 class="headline-md reveal">Everything after the impact,<br />handled.</h2>
-      </div>
-      <div class="scroller" data-scroller>
-        <ul class="scroller-track" role="list">
-          <li class="b-card reveal">
-            <div class="b-media"><img src="assets/benefits/claims-manager.webp" alt="ACKO claims managers on a call" loading="lazy" /></div>
-            <p><strong>Relationship manager.</strong> A dedicated claims manager. You make one call, and they stay with you until your car is back.</p>
-          </li>
-          <li class="b-card reveal">
-            <div class="b-media"><img src="assets/benefits/pickup.webp" alt="Car keys being handed over" loading="lazy" /></div>
-            <p><strong>Convenience when needed.</strong> Pickup and drop, wherever you are.</p>
-          </li>
-          <li class="b-card reveal">
-            <div class="b-media"><img src="assets/benefits/garage.webp" alt="Technician inspecting a car at a partner garage" loading="lazy" /></div>
-            <p><strong>A trusted network of garages.</strong> Handpicked and monitored by ACKO. A 53‑point quality check and a 1‑year warranty on the work.</p>
-          </li>
-          <li class="b-card reveal">
-            <div class="b-media"><img src="assets/benefits/invoice.webp" alt="Repair invoice next to a phone" loading="lazy" /></div>
-            <p><strong>100% transparency.</strong> Photos and invoices for every part replaced, on your phone.</p>
-          </li>
-        </ul>
-        <div class="scroller-nav">
-          <button type="button" class="arrow prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" /></svg></button>
-          <button type="button" class="arrow next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" /></svg></button>
+        <div class="ins-copy">
+          <p class="headline-md muted reveal">Proof settles the argument.<br />It doesn’t fix the car.</p>
+          <h2 class="headline-lg reveal">So we built DriveCam into <span class="accent">your car insurance.</span></h2>
+          <p class="body-lg reveal">An industry‑first premium insurance plan with a dashcam.</p>
+          <ul class="ins-list" role="list">
+            <li class="reveal"><span class="ins-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v5H5a1 1 0 01-1-1v-4zM20 14h-3v5h2a1 1 0 001-1v-4zM17 19c0 1.5-2 2-5 2"/></svg></span><div><strong>Relationship manager</strong><p>A dedicated claims manager. You make one call, and they stay with you until your car is back.</p></div></li>
+            <li class="reveal"><span class="ins-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7M6.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM16.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg></span><div><strong>Convenience when needed</strong><p>Pickup and drop, wherever you are.</p></div></li>
+            <li class="reveal"><span class="ins-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 00-5 5L3.5 17.5l3 3 6-6a4 4 0 005-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></span><div><strong>A trusted network of garages</strong><p>Handpicked and monitored by ACKO. A 53‑point quality check and a 1‑year warranty on the work.</p></div></li>
+            <li class="reveal"><span class="ins-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 11.5h6M9 8c2 0 3 1 3 2.5S11 13 9 13l3 3"/></svg></span><div><strong>100% transparency</strong><p>Photos and invoices for every part replaced, on your phone.</p></div></li>
+          </ul>
+          <a class="btn btn-md reveal" href="#early-access">Get early access</a>
         </div>
       </div>
     </section>
@@ -597,7 +455,7 @@
   </footer>
 
   <!-- review control: compare the three first-fold versions (remove before launch) -->
-  <div class="fold-switch" role="group" aria-label="First fold version"><span>First fold</span><a href="?hero=v2" data-v="v2" title="The original from v2">v2</a><a href="?hero=2" data-v="2" title="The object beside large type">2</a><a href="?hero=a" data-v="a" title="New: the wordmark">A</a><a href="?hero=b" data-v="b" title="New: the lens ring">B</a><a href="?hero=c" data-v="c" title="New: the spec sheet">C</a></div>
+  <div class="fold-switch" role="group" aria-label="First fold version"><span>First fold</span><a href="?hero=v2" data-v="v2" title="Default: the camera rises into a beam of light and turns to you">Default</a><a href="?hero=2" data-v="2" title="The object beside large type">Option 1</a><a href="?hero=a" data-v="a" title="The wordmark">Option 2</a><a href="?hero=b" data-v="b" title="The lens ring">Option 3</a><a href="?hero=c" data-v="c" title="The spec sheet">Option 4</a></div>
 
 </body>
 </html>

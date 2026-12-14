@@ -1,6 +1,5 @@
 /* ACKO DriveCam — page motion & interactions */
 import { driveStills } from './drive.js';
-import { initStory } from './story.js';
 import { enhancePeople } from './people.js';
 import { initFooter } from './footer.js';
 
@@ -34,72 +33,69 @@ export const ease = {
 
 /* shared state read by the 3D scenes and the story */
 export const macroState = { p: 0 };
+export const zoomState = { p: 0 };                        // the first fold's zoom into the lens, 0…1 (pinned hero, version 2)
 export const heroState = { p: 0, loadedAt: Infinity };   // v2's pinned first fold
 export const foldState = { p: 0 };
 export const irisState = { p: 0 };                        // the fly through the lens into the road stories, 0…1                        // how far the first fold has scrolled away, 0…1
 const storyState = { p: 0 }, hxState = { p: 0 };
-const HERO = document.documentElement.dataset.hero || '2';
+const HERO = document.documentElement.dataset.hero || 'v2';
 /* the road stories: the first part of their scroll is the fly through the lens, then three chapters, then the close */
 const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
-const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 1.45 }, { id: 'lock', w: 1.65 }, { id: 'cover', w: 1.35 }];
-document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100) + 'vh';
+const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 5 }, { id: 'lock', w: 1.6 }, { id: 'cover', w: 1.5 }];   // = the scroll weights of each beat's PACE in highlights.js
+const OV = HERO === 'v2' ? 0 : 0.95;                       // option 1 only: Highlights sits pinned under the first fold for this many screens, so the lens opens onto it in place. Default: none, Highlights scrolls in from below
+document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100 + OV * 100) + 'vh';
 
 /* ═══════════════════════════ smoothed scroll engine ═══════════════════════════
  * Scroll-linked scenes read a damped copy of scrollY, which gives scrubbed
  * motion its weight. */
 const S = { y: scrollY, last: -1 };
 const el = {
-  hx: $('#highlights'), story: $('#story'), storySticky: $('.story-sticky'), filmFrame: $('.film-frame'),
-  camera: $('#camera'), cameraSticky: $('.camera-sticky'),
+  hx: $('#highlights'),
   duo: $('[data-duo]'), localnav: $('.localnav'), fold: $('.fold-switch'),
-  hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
+  h2: HERO === '2' ? $('#hero-track') : null, h2s: $('#hero-track .hero2'), hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
 };
+
+// the ambassadors fade in when they come into view (set up first, so a later error can never leave them hidden)
+if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.duo.classList.add('in'); io.disconnect(); } }, { threshold: 0.15 }).observe(el.duo);
 
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
-  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), story: box(el.story), camera: box(el.camera), duo: box(el.duo) };
+  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, h2: el.h2 ? box(el.h2) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
   S.last = -1;
 }
 const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
 
 function render(y) {
   // HIGHLIGHTS — progress through the continuous shot
-  hxState.p = pin(L.hx, y);
+  hxState.p = clamp((y - L.hx.top - OV * L.vh) / Math.max(1, L.hx.h - L.vh - OV * L.vh));
   // FIRST FOLD
   if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const hp = pin(L.hero, y); heroState.p = hp;
+    const raw = pin(L.hero, y), hp = raw, zp = 0;          // the rise and turn use the whole fold; no push into the lens: the camera scrolls up and Highlights comes in from below
+    heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
-    el.heroSticky.style.setProperty('--beam', (1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))).toFixed(4));
-    el.heroSticky.style.setProperty('--floor', ease.apple(map(hp, 0.5, 0.9)).toFixed(4));
-    const endOn = el.heroEnd.classList.contains('on');
-    if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on');
+    el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
+    el.heroSticky.style.setProperty('--floor', (ease.apple(map(hp, 0.5, 0.9)) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
+    el.heroSticky.style.setProperty('--zq', map(hp, 0.9, 1).toFixed(4));   // the Explore cue fades as the fold ends
+    if (el.heroEnd) { const endOn = el.heroEnd.classList.contains('on'); if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on'); }
   }
+  if (L.h2 && !reduced) {                                  // the zoom into the lens: copy leaves first, black arrives last
+    const zp = pin(L.h2, y); zoomState.p = zp;
+    el.h2s.style.setProperty('--zc', map(zp, 0.02, 0.2).toFixed(4));
+  }
+  if (L.h2) { const hl = document.getElementById('highlights'), hide = zoomState.p < (L.hero ? 0.5 : 0.62); if (hl.dataset.cover !== String(hide)) { hl.dataset.cover = String(hide); hl.style.visibility = hide ? 'hidden' : ''; } }   // the road scene waits behind the camera until the lens opens onto it
   const gone = clamp(y / L.vh); if (gone !== foldState.p) { foldState.p = gone; el.foldSec?.style.setProperty('--fp', gone.toFixed(4)); }
-  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.vh * 0.7;
+  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.h2 ? L.h2.top + L.h2.h - L.vh * 0.6 : L.vh * 0.7;
   el.localnav.classList.toggle('show', y > foldEnd);
   if (el.fold) el.fold.classList.toggle('away', y > foldEnd - L.vh * 0.1);
 
-  // CAMERA — the lens zooms in (all but the last screen of its scroll)…
-  const cp = clamp((y - L.camera.top) / Math.max(1, L.camera.h - 2 * L.vh));
-  macroState.p = cp;
-  // …then, over that last screen, you go through the lens: the road stories are already playing inside it
-  const fly = clamp((y - L.story.top) / L.vh);
-  if (fly !== irisState.p) { irisState.p = fly; el.storySticky.style.setProperty('--iris-p', fly.toFixed(4)); el.storySticky.classList.toggle('open', fly >= 1); }
-  el.cameraSticky.style.setProperty('--ct', (ease.apple(map(cp, 0.56, 0.7)) * (1 - ease.apple(map(fly, 0, 0.13)))).toFixed(4));
-
-  // STORY — full bleed from the start (it is revealed through the lens), then the chapters play
-  const fp = pin(L.story, y);
-  storyState.p = fp;
-  const f = el.filmFrame.style;
-  f.setProperty('--fs', lerp(1.14, 1, ease.inOutCubic(map(fp, 0.0, STORY_BOUNDS[0]))).toFixed(4));
-  f.setProperty('--ui', ease.apple(map(fp, STORY_BOUNDS[0] - 0.035, STORY_BOUNDS[0] + 0.015)).toFixed(3));
-
   // ambassadors: the pair drifts up a little slower than the page
-  const dp = clamp((y + L.vh - L.duo.top) / (L.vh + L.duo.h));
-  el.duo.style.setProperty('--drift', `${((0.5 - dp) * 46).toFixed(1)}px`);
+  if (L.duo) {
+    const dp = clamp((y + L.vh - L.duo.top) / (L.vh + L.duo.h));
+    el.duo.style.setProperty('--drift', `${((0.5 - dp) * 46).toFixed(1)}px`);
+  }
 }
 
 let prevT = performance.now();
@@ -116,7 +112,7 @@ addEventListener('resize', measure);
 new ResizeObserver(measure).observe(document.body);
 
 /* page-load choreography */
-const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); };
+const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); setTimeout(() => { el.h2s?.classList.add('live'); el.heroSticky?.classList.add('live'); }, 2800); };
 const fontsReady = Promise.race([Promise.all([document.fonts?.load?.('600 20px Euclid'), document.fonts?.load?.('400 20px Euclid'), document.fonts?.ready]).catch(() => {}), new Promise((r) => setTimeout(r, 1400))]);
 fontsReady.then(() => requestAnimationFrame(markLoaded));
 
@@ -139,7 +135,6 @@ const rio = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.15, rootMargin: '0px 0px -12% 0px' });
 $$('.reveal').forEach((n) => rio.observe(n));
-new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.duo.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 }).observe(el.duo);
 
 /* ═══════════════════════════ eased horizontal scrolling ═══════════════════════════ */
 function scrollToX(track, left, duration = 1000, curve = ease.gallery) {
@@ -184,10 +179,11 @@ function swapCaption(node, html) {
  * Pills open into cards (Apple's product-viewer pattern). The 3D side listens for
  * `drivecam:viewer` events, so this works even before / without WebGL. */
 (() => {
-  const root = $('[data-viewer]'), list = $('.viewer-list', root), items = $$('.v-item', root);
+  const root = $('[data-viewer]'); if (!root) return;       // v5: the 3D viewer is gone from the page
+  const list = $('.viewer-list', root), items = $$('.v-item', root);
   const caption = document.createElement('div'); caption.className = 'viewer-caption'; $('.viewer-controls', root).append(caption);
-  const mobile = { matches: true, addEventListener() {} };      // stacked layout at every width
-  let active = null, sub = 'layers', auto;
+  const mobile = matchMedia('(max-width: 860px)');             // stacked under the camera on phones; features on the left, camera on the right above that
+  let active = null, sub = 'layers';
 
   const emit = () => document.dispatchEvent(new CustomEvent('drivecam:viewer', { detail: { feature: active?.dataset.feature ?? null, sub } }));
   const size = () => items.forEach((it) => {
@@ -199,7 +195,6 @@ function swapCaption(node, html) {
   });
   const syncSub = () => $$('[data-sub]', root).forEach((b) => b.setAttribute('aria-pressed', b.dataset.sub === sub));
   const select = (it, { keepSub = false } = {}) => {
-    clearTimeout(auto);
     active = it === active ? null : it;
     if (!keepSub) sub = 'layers';
     items.forEach((i) => { const on = i === active; i.classList.toggle('open', on); $('.v-pill', i).setAttribute('aria-expanded', on); });
@@ -207,13 +202,12 @@ function swapCaption(node, html) {
     caption.innerHTML = active ? $('.v-card', active).innerHTML : '';
     syncSub(); size(); emit();
     if (active && list.scrollWidth > list.clientWidth) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
-    // the lens shows its layers first, then opens the field of view by itself
-    if (active?.dataset.feature === 'lens' && sub === 'layers' && !reduced) auto = setTimeout(() => { sub = 'fov'; syncSub(); emit(); }, 5200);
   };
+  /* no tour: the viewer rests on its default view until you pick a feature */
   items.forEach((it) => $('.v-pill', it).addEventListener('click', () => select(it)));
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub]'); if (!b) return;
-    clearTimeout(auto); sub = b.dataset.sub; syncSub(); emit();
+    sub = b.dataset.sub; syncSub(); emit();
   });
   $('.viewer-close', root).addEventListener('click', () => { if (active) select(active); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) select(active); });
@@ -223,7 +217,8 @@ function swapCaption(node, html) {
 
 /* ═══════════════════════════ recording explainer ═══════════════════════════ */
 (() => {
-  const panel = $('.rec-panel'), caption = $('.rec-caption'), track = $('.strip-track'), fill = $('.storage .bar i');
+  const panel = $('.rec-panel'); if (!panel) return;        // v5: the recording explainer is gone from the page
+  const caption = $('.rec-caption'), track = $('.strip-track'), fill = $('.storage .bar i');
   const copy = {
     always: '<strong>Always recording.</strong> It starts when your car does. Nothing to press, nothing to remember.',
     impact: '<strong>Locks on impact.</strong> The instant it senses an impact, the footage is protected from being recorded over.',
@@ -271,7 +266,8 @@ $$('.toggle').forEach((t) => {
 
 /* ═══════════════════════════ benefits scroller ═══════════════════════════ */
 (() => {
-  const root = $('[data-scroller]'), track = $('.scroller-track', root), prev = $('.prev', root), next = $('.next', root), cards = $$('.b-card', track);
+  const root = $('[data-scroller]'); if (!root) return;
+  const track = $('.scroller-track', root), prev = $('.prev', root), next = $('.next', root), cards = $$('.b-card', track);
   const pl = () => parseFloat(getComputedStyle(track).paddingLeft);
   const idx = () => { let best = 0, bd = Infinity; cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - pl() - track.scrollLeft); if (d < bd) { bd = d; best = i; } }); return best; };
   const max = () => track.scrollWidth - track.clientWidth;
@@ -340,7 +336,7 @@ $$('.faq-list details').forEach((d) => {
   byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 
   // pinned sections: land where the scene has already resolved
-  const into = { story: 0.24, camera: 0.5, highlights: 0.1 };
+  const into = { highlights: 0 };
   $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1); if (!id) return;
     const target = id === 'top' ? document.body : document.getElementById(id); if (!target) return;
@@ -354,6 +350,38 @@ $$('.faq-list details').forEach((d) => {
   }));
 })();
 
+/* ═══════════════════════════ proof: one timeline, three moments ═══════════════════════════ */
+(() => {
+  const root = $('[data-ptl]'); if (!root) return;
+  const segs = $$('.ptl-strip i', root), chips = $$('.ptl-chips span', root), cap = $('.ptl-cap', root);
+  const time = $('[data-ptl-time]', root), tag = $('[data-ptl-tag]', root), stamp = $('[data-ptl-stamp]', root), h = $('[data-ptl-h]', root), p = $('[data-ptl-p]', root);
+  const S = [
+    { at: 5,  time: '03 DEC 22:31:08', tag: 'Signal · Green', amber: false, stamp: 'Crossed on green · on record', h: 'Wrong challan.', p: 'The challan says red. Your footage says green.' },
+    { at: 12, time: '03 DEC 18:07:44', tag: 'Hard brake', amber: false, stamp: 'Cut in, then braked · on record', h: 'The cut-in.', p: 'They cut in and slammed the brakes. Your footage shows the lane change and the gap.' },
+    { at: 19, time: '03 DEC 21:15:30', tag: 'Impact detected · Clip locked', amber: true, stamp: 'Impact detected · protected from being recorded over', h: 'The other driver’s story.', p: 'They say you hit them. Your footage shows who moved.' },
+  ];
+  let cur = -1, timer = 0, manual = false, inView = false, scene = null;
+  fontsReady.then(() => import('./proof.js')).then((m) => m.initProofScenes($('.ptl-canvas', root))).then((sc) => { scene = sc; if (cur >= 0) sc.set(cur); }).catch((e) => console.warn('[DriveCam] proof scenes unavailable', e));
+  const show = (k) => {
+    if (k === cur) return; const first = cur < 0; cur = k;
+    chips.forEach((c, i) => c.setAttribute('aria-selected', i === k));
+    scene?.set(k);
+    segs.forEach((sg, i) => sg.classList.toggle('lock', i === S[k].at));
+    time.textContent = S[k].time; tag.textContent = S[k].tag; tag.classList.toggle('amber', S[k].amber);
+    const set = () => { stamp.textContent = S[k].stamp; h.textContent = S[k].h; p.textContent = S[k].p; cap.classList.remove('swap'); };
+    if (first) set(); else { cap.classList.add('swap'); setTimeout(set, 80); }
+  };
+  const arm = () => { clearTimeout(timer); if (reduced || !inView) return; timer = setTimeout(() => { show((cur + 1) % S.length); arm(); }, manual ? 11000 : 8400); };   // one pass of the scene, then the next; after a click it waits longer, then carries on
+  chips.forEach((c, i) => {
+    const go = () => { manual = true; show(i); arm(); };
+    c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) arm(); else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
+  show(0);
+  // the Highlights box starts shrinking toward this frame: it turns into the first story (the red light) from its first frame
+  addEventListener('drivecam:dock', () => { show(0); scene?.restart(); scene?.force(); manual = false; arm(); });
+})();
+
 /* ═══════════════════════════ HUD clock ═══════════════════════════ */
 (() => {
   const clocks = $$('[data-clock]'); const pad = (x) => String(x).padStart(2, '0');
@@ -363,7 +391,6 @@ $$('.faq-list details').forEach((d) => {
 })();
 
 /* ═══════════════════════════ footage, people, 3D ═══════════════════════════ */
-initStory({ progress: () => storyState.p, bounds: STORY_BOUNDS }).catch((err) => console.warn('[DriveCam] road film unavailable', err));
 enhancePeople();
 fontsReady.then(() => import('./highlights.js')).then((m) => m.initHighlights({ progress: () => hxState.p, beats: BEATS })).catch((err) => console.warn('[DriveCam] highlights unavailable', err));
 fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('[DriveCam] 3D unavailable', err));
@@ -372,3 +399,60 @@ fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('
 initFooter();
 /* review control */
 $$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HERO));
+
+/* ═══════════════════════════ the app: a finger taps through the real screens ═══════════════════════════
+   Plays only while the section is on screen. Reduced motion gets the trips screen, still. */
+(() => {
+  const root = $('#appx'); if (!root) return;
+  const scr = $('.appx-scr', root), imgs = $$('img', scr), fg = $('.appx-finger', root), rp = $('.appx-ripple', root);
+  const cap = $('.appx-cap', root), num = $('.appx-num', root), bars = $$('.appx-bar b', root), rail = $$('.appx-rail li', root), tilt = $('.appx-tilt', root);
+  const tt = $('.appx-t', root), pp = $('.appx-p', root), copy = $('.appx-copy', root);
+  const STEPS = [
+    { label: 'Browse every trip',     t: 'Every trip,<br>tagged and timed.', p: 'Browse, clip and download from your phone.' },
+    { label: 'Pick the trip',         t: 'Every impact,<br>flagged.',        p: 'Open a trip and see its timeline of events.',       tap: [.42, .32] },
+    { label: 'Download it',           t: 'Clip just the<br>moment.',         p: 'Tap download to start trimming.',                   tap: [.91, .364] },
+    { label: 'Choose the length',     t: 'Pick the<br>length.',              p: 'From a few seconds to five minutes.',               tap: [.19, .847] },
+    { label: 'Saving to your phone',  t: 'Straight to<br>your phone.',       p: 'The camera shares over its own Wi‑Fi. No internet needed.', tap: [.5, .926] },
+    { label: 'Saved',                 t: 'Saved.<br>Yours to keep.',         p: 'The clip is in your gallery, ready to share.' },
+  ];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let k = -1, run = 0;
+  const words = (s) => {
+    copy.classList.add('swap');
+    setTimeout(() => { cap.textContent = s.label; tt.innerHTML = s.t; pp.textContent = s.p; copy.classList.remove('swap'); }, 120);
+  };
+  const paint = (j) => {
+    imgs.forEach((im, i) => im.classList.toggle('on', i === j));
+    bars.forEach((b, i) => { b.classList.toggle('on', i === j); b.classList.toggle('done', i < j); });
+    rail.forEach((li, i) => { li.classList.toggle('on', i === j); li.classList.toggle('done', i < j); });
+    num.textContent = String(j + 1).padStart(2, '0') + ' / 06';
+  };
+  // entering a step by scrolling forward: the finger taps the previous screen, then the next one opens
+  const go = async (j, from) => {
+    const id = ++run, s = STEPS[j];
+    words(s);
+    if (reduced || from !== j - 1 || !s.tap) { fg.style.opacity = 0; paint(j); return; }
+    fg.style.left = s.tap[0] * scr.clientWidth + 'px'; fg.style.top = s.tap[1] * scr.clientHeight + 'px'; fg.style.opacity = 1;
+    await wait(380); if (id !== run) return;
+    rp.style.left = fg.style.left; rp.style.top = fg.style.top; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
+    fg.classList.add('tap'); await wait(160); fg.classList.remove('tap'); fg.style.opacity = 0; if (id !== run) return;
+    paint(j);
+  };
+  // plays on its own while on screen: one step every couple of seconds, then round again; the step list is clickable
+  const DWELL = [2400, 2300, 2300, 2300, 2100, 2800];
+  let loop = 0;
+  async function play(id, j0) {
+    for (let j = j0; id === loop; j = (j + 1) % STEPS.length) {
+      const from = k; k = j; go(j, from);
+      await wait(DWELL[j] + (STEPS[j].tap && from === j - 1 ? 560 : 0));
+    }
+  }
+  paint(0); k = 0;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { k = -1; play(++loop, 0); } else { loop++; run++; fg.style.opacity = 0; } }, { threshold: 0.45 }).observe(root);
+  rail.forEach((li, i) => { li.addEventListener('click', () => { k = -1; play(++loop, i); }); });
+
+  if (matchMedia('(hover: hover)').matches) {
+    root.addEventListener('pointermove', (e) => { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; tilt.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 6}deg)`; });
+    root.addEventListener('pointerleave', () => { tilt.style.transform = ''; });
+  }
+})();

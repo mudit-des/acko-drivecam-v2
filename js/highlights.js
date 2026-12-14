@@ -1,106 +1,155 @@
 /* ──────────────────────────────────────────────────────────────────────────
- *  Highlights — one continuous shot through the 3D road, scrubbed by scroll.
- *    video  dash-cam view; a divider you drag compares it with no night vision
- *    fov    the camera lifts out of the car; the field of view opens to 156°
- *    lock   another car swerves into yours (a recorded simulation you scrub);
- *           the clip is locked at the moment of impact, and you pull over
- *    cover  the camera comes down to the side of the car; the ACKO shield
- *           appears above it: it comes with ACKO car insurance
- *  There are no cuts: every beat is the same camera moving on.
+ *  Highlights — the 1440p night view, then one continuous video, scrubbed by scroll.
+ *    video  the dash-cam view at night: a looping video (assets/video/night-drive.mp4) through the dash-cam lens;
+ *           a divider you drag compares it with no night vision
+ *    fov    the video comes in over it: magnific_location_ksIgBOo16B_1.mp4, all 490 frames, untrimmed
+ *           (assets/seq/full/f_000–489.webp). In frames 0–63 the lens opening was white; it is cut out,
+ *           so the 1440p view shows through it and scales down a little, like the camera pulling back.
+ *           Then out through the cabin, behind the car, up to the top view   → '156° wide.'
+ *    lock   378–440  a car swerves in and hits yours; the clip locks           → 'Footage locks on impact.'
+ *    cover  440–489  the camera comes down behind your stopped car             → 'Comes with ACKO car insurance.'
+ *           on frame 489, assets/video/insurance-loop.mp4 (lined up with it) fades in and loops
+ *  Each beat's share of the scroll is set in main.js (BEATS); within a beat, PACE spreads its frames.
+ *  The earlier version (3D road + separate clips) is kept in ../v1-backup.
  * ────────────────────────────────────────────────────────────────────────── */
 import * as THREE from 'three';
-import { RoadWorld, Vehicle, collide, LANE, CRUISE } from './world.js';
-import { loadCar } from './car.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { LensShader } from './world.js';
 import { clamp, lerp, damp, map, reduced } from './scene.js';
+import { imageSequence } from './sequence.js';
 
 const io3 = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const TAU = Math.PI * 2;
 
-/* the field of view, drawn on the road: one quad, animated by uniforms */
-function fovFan(R) {
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uHalf: { value: 0 }, uOpacity: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      varying vec2 vUv; uniform float uHalf; uniform float uOpacity;
-      void main(){
-        vec2 p = (vUv - 0.5) * 2.0; float r = length(p); float a = atan(p.x, p.y);
-        float aa = fwidth(a) * 1.5 + 0.001, ar = fwidth(r) * 1.5;
-        float inside = 1.0 - smoothstep(uHalf - aa, uHalf, abs(a));
-        float body = inside * pow(1.0 - clamp(r, 0.0, 1.0), 1.25) * 0.30 * smoothstep(0.02, 0.08, r);
-        float edge = (1.0 - smoothstep(0.0, aa * 1.5, abs(abs(a) - uHalf))) * (1.0 - smoothstep(0.4, 0.98, r)) * 0.5 * step(0.05, r);
-        float arc = (1.0 - smoothstep(0.0, ar * 1.3, abs(r - 0.46))) * inside * 0.6;
-        float v = (body + edge + arc) * (1.0 - smoothstep(0.86, 1.0, r));
-        gl_FragColor = vec4(vec3(0.93, 0.96, 1.0), v * uOpacity);
-      }`,
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R), mat);
-  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI;       // flat on the road, opening towards +Z
-  return m;
+const LAST = 489, HOLE = 63;                          // frames 0–63 have the see-through lens
+/* per beat: [from frame, to frame, scroll weight]. from === to holds that frame. 'video' has no frames (the looping night video only). */
+const PACE = {
+  fov: [[0, 63, 1], [63, 135, 0.8], [135, 265, 2], [265, 378, 1.2]],   // leaving the cabin and rising to the top view plays slowly
+  lock: [[378, 440, 1.6]],
+  cover: [[440, 489, 0.2], [489, 489, 1.3]],                             // the camera comes down quickly, then the final frame holds (the insurance loop plays over it)
+};
+/* moments in the footage (frame numbers) */
+const AT = { videoTextUntil: 40, fovText: 268, swerve: 378, hit: 388, clipsEnd: 432, coverText: LAST - 0.5 };   // coverText: the headline comes in with the insurance loop, as the camera lands
+/* the footage always fills the screen (cover), on every screen shape */
+const fitScale = (w, h, iw, ih) => Math.max(w / iw, h / ih);
+/* on tall screens (phones) only the middle of the wide footage fits, so each shot is framed on what matters in it:
+   [frame, point across the frame (0–1) kept in the centre]. Every shot stays centred except the last, which keeps the damaged front of the car in view. */
+const FOCUS = [[0, 0.5], [432, 0.5], [440, 0.63], [489, 0.63]];   // phones only (MOBILE); every other screen stays centred
+const MOBILE = matchMedia('(max-width: 760px)');
+const focusAt = (f) => { let i = 0; while (i < FOCUS.length - 2 && f > FOCUS[i + 1][0]) i++; const [a, x0] = FOCUS[i], [b, x1] = FOCUS[i + 1]; return lerp(x0, x1, clamp((f - a) / (b - a))); };
+const ZOOM_OUT = 0.82;                                // the 1440p view behind the lens shrinks to this
+/* the see-through lens in frames 0–63, measured from the frames: [centre x, centre y (0–1 of the 1920×1080 frame), radius (share of its height)] */
+const HOLE_AT = [[0.5073,0.5,0.5574],[0.5062,0.5,0.5444],[0.5062,0.5,0.5333],[0.5052,0.5,0.5204],[0.5042,0.5,0.5074],[0.5031,0.5,0.4944],[0.5021,0.5056,0.4815],[0.5021,0.5037,0.4704],[0.5,0.5056,0.4593],[0.499,0.5037,0.4463],[0.4979,0.5019,0.4333],[0.4969,0.5019,0.4204],[0.4969,0.5019,0.4093],[0.4958,0.5,0.3963],[0.4948,0.5019,0.3833],[0.4938,0.5037,0.3704],[0.4927,0.5037,0.3574],[0.4927,0.5037,0.3463],[0.4927,0.5019,0.3389],[0.4906,0.5019,0.3315],[0.4906,0.5019,0.3315],[0.4906,0.5,0.3278],[0.4896,0.5019,0.3259],[0.4885,0.5037,0.3241],[0.4885,0.5037,0.3204],[0.4875,0.5037,0.3185],[0.4875,0.5037,0.3148],[0.4865,0.5019,0.313],[0.4854,0.5037,0.3074],[0.4854,0.5019,0.3037],[0.4854,0.5019,0.2926],[0.4844,0.5019,0.2796],[0.4844,0.5037,0.2685],[0.4844,0.5019,0.2574],[0.4844,0.5019,0.2463],[0.4833,0.5019,0.2333],[0.4844,0.5,0.2241],[0.4854,0.4981,0.2148],[0.4854,0.5,0.2074],[0.4865,0.4981,0.2019],[0.4875,0.5,0.1963],[0.4875,0.5,0.1889],[0.4885,0.4981,0.1833],[0.4896,0.5,0.1778],[0.4896,0.5,0.1704],[0.4906,0.5,0.1648],[0.4906,0.5,0.1611],[0.4906,0.5019,0.1537],[0.4917,0.5,0.1481],[0.4927,0.5019,0.1426],[0.4938,0.5,0.137],[0.4927,0.5037,0.1352],[0.4938,0.5037,0.1333],[0.4948,0.5037,0.1315],[0.4948,0.5056,0.1315],[0.4958,0.5074,0.1333],[0.4958,0.5093,0.1333],[0.4969,0.5111,0.1315],[0.4979,0.5111,0.1259],[0.499,0.5111,0.1204],[0.5,0.5093,0.1148],[0.5,0.5074,0.1111],[0.501,0.5074,0.1056],[0.501,0.5037,0.0981]];
+const holeAt = (f) => { const i = Math.min(HOLE - 1, Math.floor(f)), k = clamp(f - i), a = HOLE_AT[i], b = HOLE_AT[i + 1]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+
+/* glass in the lens opening: the view behind is seen through a thick, coated front element —
+   bent and split into colour toward the rim, a cool fresnel glow round the edge, a soft reflection arc
+   from the upper left, a faint diagonal sheen and one small glint */
+const GlassShader = {
+  uniforms: { tDiffuse: { value: null }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uRes: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 1 }, uAmt: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uCenter, uRes; uniform float uRadius, uAmt; varying vec2 vUv;
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      if (uAmt < 0.001) { gl_FragColor = base; return; }
+      vec2 d = vUv * uRes - uCenter * uRes; float L = length(d), r = L / uRadius, rr = clamp(r, 0.0, 1.0);
+      vec2 dir = d / max(L, 1e-4), q = d / uRadius;                      // q: -1..1 across the glass, y up
+      vec2 bend = -dir * pow(rr, 3.0) * 0.07 * uRadius / uRes * uAmt;      // thick glass: the edge magnifies
+      vec2 ca = dir * pow(rr, 2.5) * 0.010 * uRadius / uRes * uAmt;        // and splits into colour
+      vec3 col = vec3(texture2D(tDiffuse, vUv + bend - ca).r, texture2D(tDiffuse, vUv + bend).g, texture2D(tDiffuse, vUv + bend + ca).b);
+      col *= mix(vec3(1.0), vec3(0.92, 0.96, 1.05), rr * rr * uAmt);       // the coating: a faint cool cast toward the rim
+      float inside = 1.0 - smoothstep(0.995, 1.01, r);
+      float fres = smoothstep(0.72, 1.0, rr);
+      col += vec3(0.62, 0.68, 0.8) * fres * fres * 0.22 * uAmt;           // fresnel glow round the edge
+      float arc = smoothstep(0.6, 0.8, length(q - vec2(0.2, -0.2))) * smoothstep(0.97, 0.84, length(q)) * smoothstep(-0.1, 0.7, (q.y - q.x) * 0.7);
+      col += vec3(0.85, 0.9, 1.0) * arc * 0.26 * uAmt;                    // the reflection arc, upper left
+      float s = (q.x + q.y) * 0.7071;
+      col += vec3(0.9, 0.94, 1.0) * exp(-pow((s - 0.38) / 0.13, 2.0)) * 0.07 * uAmt;   // a faint diagonal sheen
+      vec2 gq = q - vec2(-0.44, 0.47);
+      col += vec3(1.0) * exp(-dot(gq, gq) / 0.0016) * 0.9 * uAmt;          // a small glint
+      gl_FragColor = vec4(mix(base.rgb, col, inside), base.a);
+    }`,
+};
+
+/* the night view: a looping night-drive video, cover-fitted, through the same lens pass as before
+   (distortion, grain, vignette, night-vision divider). Its first frame (a small still) shows at once;
+   the video itself (the original file, untouched) loads after the page has finished loading. */
+async function nightView(canvas, { poster, video: src }) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+  const still = await new THREE.TextureLoader().loadAsync(poster);
+  still.colorSpace = THREE.SRGBColorSpace; still.minFilter = THREE.LinearMipmapLinearFilter; still.anisotropy = r.capabilities.getMaxAnisotropy();
+  const mat = new THREE.MeshBasicMaterial({ map: still });
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); scene.add(plane);
+  const composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+  composer.addPass(new RenderPass(scene, cam));
+  const lens = new ShaderPass(LensShader); composer.addPass(lens);
+  const glass = new ShaderPass(GlassShader); composer.addPass(glass);
+  composer.addPass(new OutputPass());
+  const imgA = still.image.width / still.image.height;
+
+  const el = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+  el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+  let live = null, want = false;
+  const v = {
+    lens, glass, w: 0, h: 0, portrait: false, t: 0,
+    render() { lens.uniforms.uTime.value = v.t; composer.render(); },
+    play(on) { want = on && !reduced; if (!live) return; if (want) el.play().catch(() => {}); else el.pause(); },
+  };
+  const fit = (tex) => {
+    if (!v.w || !v.h) return;                           // cover on wide screens; on portrait a band (fitScale): crop what overflows, keep it centred
+    const iw = imgA * 1080, s = fitScale(v.w, v.h, iw, 1080), dw = iw * s, dh = 1080 * s;
+    tex.repeat.set(Math.min(1, v.w / dw), Math.min(1, v.h / dh));
+    tex.offset.set((1 - tex.repeat.x) / 2, (1 - tex.repeat.y) / 2);
+    plane.scale.set(Math.min(1, dw / v.w), Math.min(1, dh / v.h), 1);
+  };
+  const load = () => {
+    el.addEventListener('canplay', () => {
+      if (live) return;
+      live = new THREE.VideoTexture(el); live.colorSpace = THREE.SRGBColorSpace; live.minFilter = live.magFilter = THREE.LinearFilter;
+      fit(live); mat.map = live; mat.needsUpdate = true; v.play(want);
+    }, { once: true });
+    el.src = src; el.load();
+  };
+  if (document.readyState === 'complete') load(); else addEventListener('load', load, { once: true });
+
+  const resize = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    v.w = w; v.h = h; v.portrait = w / h < 0.8;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);          // full sharpness on retina screens; one flat layer, so this stays cheap
+    r.setPixelRatio(dpr); r.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    lens.uniforms.uAspect.value = w / h; glass.uniforms.uRes.value.set(w, h);
+    fit(still); if (live) fit(live);
+  };
+  new ResizeObserver(resize).observe(canvas); resize();
+  return v;
 }
 
-/* a loop of ACKO-purple light drawn on the road round the car: the cover */
-function coverRing() {
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uArc: { value: 0 }, uOpacity: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform float uArc, uOpacity;
-      void main(){ vec2 p = (vUv - 0.5) * 2.0; vec2 q = abs(p) - vec2(0.42, 0.72); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.16;
-        float a = fract(atan(p.x, -p.y) / 6.2831853 + 0.5), on = 1.0 - smoothstep(uArc - 0.03, uArc, a);
-        float line = (1.0 - smoothstep(0.0, 0.01, abs(d))) * 0.8 + 0.2 * exp(-abs(d) * 18.0), fill = (1.0 - smoothstep(-0.3, 0.0, d)) * 0.05 * smoothstep(0.6, 1.0, uArc);
-        gl_FragColor = vec4(vec3(0.56, 0.4, 1.0), (line * on + fill) * uOpacity); }`,
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 6; return m;
-}
+const frameIn = (id, t) => {
+  const segs = PACE[id]; if (!segs) return -1;
+  const sum = segs.reduce((s, x) => s + x[2], 0);
+  let left = clamp(t) * sum;
+  for (const [a, b, w] of segs) { if (left <= w) return a + (b - a) * (left / w); left -= w; }
+  return segs[segs.length - 1][1];
+};
 
 export async function initHighlights({ progress, beats }) {
   const section = document.getElementById('highlights'), canvas = section.querySelector('canvas[data-hx]');
   const $ = (s) => section.querySelector(s), $$ = (s) => [...section.querySelectorAll(s)];
-  await loadCar();
-  const world = new RoadWorld(canvas), ego = world.ego;
+  const world = await nightView(canvas, { poster: new URL('../assets/video/night-drive-poster.webp', import.meta.url).href, video: new URL('../assets/video/night-drive.mp4', import.meta.url).href });
   section.classList.add('ready');
 
-  /* the cars around you: [lane, metres ahead]. The one ahead on the right is the one that swerves. */
-  const near = [[LANE, 3.6, 0x24262a], [-LANE, 8.2, 0x4b4e54], [LANE, 16, 0x15161a], [0, 25, 0x2f3136]].map(([x, z, paint], i) => { const v = new Vehicle(world, { x, z, paint, lod: i > 1 }); v.home = { x, z }; world.staged.push(v); return v; });
-  const merger = near[1], cast = [ego, ...near];
-  world.ambient.forEach((v) => { v.z += 60; });
-
-  /* ── the incident is simulated once at load, so scrolling can scrub it in both directions ── */
-  const REC = { dt: 1 / 120, frames: [], hit: null, hitAt: 0, T: 8.6 };
-  {
-    const grab = () => cast.map((v) => [v.x, v.z, v.psi, v.roll, v.pitch, v.steer, v.braking, v.hazard ? 1 : 0, v.wheel]);
-    merger.reset({ x: -LANE, z: merger.home.z, v: CRUISE - 2, targetV: CRUISE - 2, targetX: -LANE, grip: 3.4, kp: 1.7, kd: 2.3, steerRate: 3 });
-    let phase = 0, tHit = -1;
-    for (let k = 0, n = Math.round(REC.T / REC.dt); k <= n; k++) {
-      const t = k * REC.dt;
-      if (phase === 0 && t > 0.8) { phase = 1; merger.targetX = -0.05; }                                     // a sudden swerve, no signal
-      if (phase >= 1) { const h = collide(ego, merger); if (h && phase === 1) { phase = 2; tHit = t; REC.hit = { x: h.x, z: h.z - ego.z, k }; REC.hitAt = t; merger.targetX = -LANE * 0.85; merger.grip = 4; merger.kp = 1.4; merger.kd = 2.2; } }
-      if (phase === 2 && t - tHit > 1.4 && merger.targetV > 0) { merger.targetV = 0; merger.maxBrake = 3.6; merger.hazard = true; }           // the other driver takes a moment, then stops further up the road
-      if (phase === 2 && t - tHit > 0.45 && !ego.hazard) { ego.targetV = 9; ego.maxBrake = 5.2; ego.targetX = LANE; ego.hazard = true; }      // you slow down and move over to the left…
-      if (ego.hazard && ego.targetV > 0 && ((Math.abs(ego.x - LANE) < 0.3 && Math.abs(ego.psi) < 0.02) || t - tHit > 4.4)) { ego.targetV = 0; ego.maxBrake = 4.2; }   // …and stop once the car is straight
-      REC.frames.push(grab());
-      cast.forEach((v) => v.step(REC.dt, t));
-    }
-    if (!REC.hit) { REC.hit = { x: 1, z: 3, k: REC.frames.length >> 1 }; REC.hitAt = REC.T / 2; }
-  }
-  const pose = (f, base) => cast.forEach((v, i) => { const s = f[i]; v.x = s[0]; v.z = base + s[1]; v.psi = s[2]; v.roll = s[3]; v.pitch = s[4]; v.steer = s[5]; v.braking = s[6]; v.hazard = !!s[7]; v.wheel = s[8]; v.car.lights.brake(s[6]); v.car.lights.signal(!!s[7], !!s[7], world.t); });
-  const live = (base) => { pose(REC.frames[0], base); cast.forEach((v) => { v.reset({ v: CRUISE, targetV: CRUISE, targetX: v === ego ? 0 : v.home.x }); }); };
-  let base = 0, scrubbing = false; live(0);
-
-  /* ── furniture in the scene ── */
-  const fanG = new THREE.Group(), fan = fovFan(30); fanG.add(fan); world.scene.add(fanG);
-  const ring = coverRing(); world.scene.add(ring);
-  // the side-on shot needs light on the flank of the car; the shield lends the roof a little of its purple
-  const flank = new THREE.DirectionalLight(0xdde6ff, 0); world.scene.add(flank, flank.target);
-  const halo = new THREE.PointLight(0x7a52ff, 0, 10, 2); halo.position.set(0, 3.6, 0.2); world.scene.add(halo);
-  const paintDark = new THREE.Color(0x101114), paintLit = new THREE.Color(0x565a63);
-  const pulse = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb340).multiplyScalar(2.2), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 7; world.scene.add(m); return m; });
+  const seqEl = $('[data-hx-seq]');
+  const seq = imageSequence(seqEl, { base: new URL('../assets/seq/full/f_', import.meta.url).href, count: LAST + 1, scale: fitScale, focus: (f) => (MOBILE.matches ? focusAt(f) : 0.5) });
 
   /* ── overlays ── */
   const arts = Object.fromEntries($$('[data-art]').map((a) => [a.dataset.art, a]));
-  const rail = $$('.hx-rail li'), sticky = $('.hx-sticky'), wipeEl = $('.hx-wipe'), grip = $('.hx-grip'), clips = $$('.hx-clips i'), clipsEl = $('.hx-clips'), numFov = $('[data-hx-num="fov"]');
-  const lockIdx = Math.min(clips.length - 1, Math.floor((REC.hitAt / REC.T) * clips.length));
+  const rail = $$('.hx-rail li'), sticky = $('.hx-sticky'), wipeEl = $('.hx-wipe'), grip = $('.hx-grip');
   const total = beats.reduce((s, b) => s + b.w, 0);
   const goTo = (id) => { const b = beats.findIndex((x) => x.id === id); let a = 0; for (let j = 0; j < b; j++) a += beats[j].w; window.scrollTo({ top: section.offsetTop + ((a + beats[b].w * 0.62) / total) * (section.offsetHeight - innerHeight), behavior: reduced ? 'auto' : 'smooth' }); };
   rail.forEach((li) => { li.addEventListener('click', () => goTo(li.dataset.beat)); li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(li.dataset.beat); } }); });
@@ -113,99 +162,91 @@ export async function initHighlights({ progress, beats }) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => grip.addEventListener(ev, () => { W.drag = false; section.classList.remove('dragging'); }));
   grip.addEventListener('keydown', (e) => { const d = e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0; if (d) { W.touched = true; section.classList.add('touched'); W.pos = clamp(W.pos + d, 0.06, 0.94); e.preventDefault(); } });
 
-  /* ── cameras ── */
-  const cam = world.camera, pA = new THREE.Vector3(), qA = new THREE.Quaternion(), pB = new THREE.Vector3(), qB = new THREE.Quaternion();
-  const AIR = () => { const p = world.portrait; return {
-    fov: { az: 0, el: p ? 1.14 : 1.04, d: p ? 46 : 41, tz: p ? 9 : 5.6, ty: 0, fov: 30 },          // far enough back that the whole 156° wedge is in the picture
-    lock: { az: 0, el: 1.12, d: p ? 38 : 26, tz: 3.6, ty: 0, fov: 30 },
-    cover: p ? { az: -0.5, el: 0.24, d: 12, tz: 0.3, ty: 2.74, fov: 52 } : { az: -1.2, el: 0.2, d: 9.3, tz: 0.1, ty: 1.78, fov: 34 },   // low, from the side
-  }; };
-  const mix = (a, b, k) => { const o = {}; for (const key in a) o[key] = lerp(a[key], b[key], k); return o; };
-  const povFov = () => (world.portrait ? 66 : 54);
-  /** blend the dash-cam view (k = 0) into a view from outside the car (k = 1) */
-  const shot = (air, k, light) => {
-    if (k <= 0.001) { world.pov({ fov: povFov() }); return; }
-    world.pov({ fov: povFov() }); pA.copy(cam.position); qA.copy(cam.quaternion);
-    world.aerial(air); pB.copy(cam.position); qB.copy(cam.quaternion);
-    cam.position.lerpVectors(pA, pB, k); cam.quaternion.slerpQuaternions(qA, qB, k); cam.fov = lerp(povFov(), air.fov, k); cam.updateProjectionMatrix();
-    world.hood.visible = k < 0.1; ego.car.group.visible = k >= 0.1; world.drone.intensity = light * k;
+  // frames never compete with the page itself: they start once the page has finished loading
+  /* ── the insurance loop: lined up with the final frame (measured: same scale, 1.6 px higher), it fades in once that frame is on screen and loops ── */
+  const loop = $('[data-hx-loop]'), LOOP = { src: new URL('../assets/video/insurance-loop.mp4', import.meta.url).href, on: false, loaded: false, dy: -1.61 };
+  const loadLoop = () => { if (LOOP.loaded) return; LOOP.loaded = true; loop.preload = 'auto'; loop.src = LOOP.src; };
+  const placeLoop = () => {   // the same cover fit and framing as the canvas draws frame 489
+    const w = loop.clientWidth, h = loop.clientHeight; if (!w || !h) return;
+    const s = fitScale(w, h, 1920, 1080), iw = 1920 * s, fx = MOBILE.matches ? focusAt(LAST) : 0.5;
+    const x = Math.min(0, Math.max(w - iw, w / 2 - fx * iw));
+    loop.style.setProperty('--loop-x', iw > w + 0.5 ? `${((x / (w - iw)) * 100).toFixed(3)}%` : '50%');
+    loop.style.setProperty('--loop-y', `${(LOOP.dy * s).toFixed(2)}px`);
+  };
+  new ResizeObserver(placeLoop).observe(loop); placeLoop();
+  const showLoop = (on) => {
+    if (on === LOOP.on) return; LOOP.on = on;
+    if (on) { loadLoop(); try { loop.currentTime = 0; } catch {} const go = loop.play(); if (go) go.catch(() => {}); loop.classList.add('on'); }
+    else { loop.classList.remove('on'); setTimeout(() => { if (!LOOP.on) loop.pause(); }, 400); }
   };
 
-  let visible = false, last = performance.now(), cur = '', lit = near.map(() => 1), lastFov = -1, lastDown = 0;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = performance.now(); }, { rootMargin: '60px' }).observe(section);
+  const start = () => { seq.preload(); loadLoop(); };
+  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+
+  const G = { amt: 0 };
+  let visible = false, last = performance.now(), cur = '', text = null, zoomShown = -1, seqO = -1;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = performance.now(); if (!visible) { world.playing = false; world.play(false); showLoop(false); } }, { rootMargin: '60px' }).observe(section);
 
   const frame = (now) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!visible || !world.w) return;
 
-    // where are we in the shot
     let u = progress() * total, i = 0; while (i < beats.length - 1 && u > beats[i].w) { u -= beats[i].w; i++; }
-    const id = beats[i].id, t = clamp(u / beats[i].w), air = AIR();
-    if (id !== cur) {
-      cur = id; section.dataset.beat = id;
-      rail.forEach((li) => li.classList.toggle('on', li.dataset.beat === id));
+    const id = beats[i].id, t = clamp(u / beats[i].w), f = frameIn(id, t);
+    if (id !== cur) { cur = id; section.dataset.beat = id; rail.forEach((li) => li.classList.toggle('on', li.dataset.beat === id)); }
+
+    /* ── the 1440p view: drawn while it is on screen (its own beat, and behind the lens) ── */
+    const night = id === 'video' || (id === 'fov' && f <= HOLE);
+    if (night !== world.playing) { world.playing = night; world.play(night && visible); }   // the night video runs only while it is on screen
+    if (night) {
+      world.t += dt;                                     // keeps the sensor grain alive
+      world.lens.uniforms.uDistort.value = 0.1; world.lens.uniforms.uVignette.value = 0.5;
     }
 
-    /* ── time: live driving, or the recorded incident under your scroll ── */
-    const wantScrub = id === 'lock' || id === 'cover';
-    if (wantScrub && !scrubbing) { scrubbing = true; base = ego.z; }
-    if (!wantScrub && scrubbing) { scrubbing = false; live(base); }
-    let tau = 0;
-    if (scrubbing) { tau = id === 'cover' ? REC.T : map(t, 0.14, 0.94) * REC.T; pose(REC.frames[Math.min(REC.frames.length - 1, Math.round(tau / REC.dt))], base); }
-    else if (!reduced) cast.forEach((v) => v.step(dt, world.t));
-    if (id === 'cover' && t > 0.15) cast.forEach((v) => v.car.lights.signal(false, false, 0));
-    if (id === 'cover') ego.car.lights.brake(lerp(1, 0.15, io3(map(t, 0.1, 0.5))));                    // foot off the brake: the car is parked
-    world.step(dt); world.sync();
-
-    /* ── camera, field of view, light ── */
-    const wide = world.w > 860;
-    let fanHalf = 0, fanO = 0, k = 1, a = air.fov, light = 1, shift = 0, down = 0;
-    if (id === 'video') k = 0;
-    else if (id === 'fov') { k = io3(map(t, 0, 0.5)); const o = io3(map(t, 0.2, 0.8)); fanHalf = 78 * o; fanO = clamp(o * 6); light = 0.4; shift = -0.06 * k; }   // a dark road: the field of view is the light
-    else if (id === 'lock') { const m = io3(map(t, 0, 0.16)); a = mix(air.fov, air.lock, m); fanHalf = 78; fanO = 1 - m; light = lerp(0.4, 1, m); shift = lerp(-0.06, -0.1, m); }
-    else { down = io3(map(t, 0, 0.6)); a = mix(air.lock, air.cover, down); a.az += reduced ? 0 : Math.sin(world.t * 0.22) * 0.05 * down; light = lerp(1, 1.5, down); shift = -0.1 * (1 - down); }
-    shot(a, k, light);
-    // the overhead signs stay out of the way while the camera climbs through their height
-    { const clearing = (id === 'video' && t > 0.7) || (id === 'fov' && k < 0.9);
-      world.signs.forEach((g) => { const z = g.position.z; if (z > 110 || z < -30) g.userData.skip = false; else if ((clearing && z > 70) || (k > 0.02 && k < 0.9)) g.userData.skip = true; g.visible = !g.userData.skip; }); }
-    if (wide && shift) cam.setViewOffset(world.w, world.h, world.w * shift, 0, world.w, world.h); else cam.clearViewOffset();
-    cam.updateProjectionMatrix();
-    world.lens.uniforms.uDistort.value = lerp(0.1, 0, k); world.lens.uniforms.uVignette.value = lerp(0.5, 0.25, k);
-
-    /* ── night vision: the comparison fades in where you left the divider ── */
+    // night vision: the comparison fades in where you left the divider
     const comparing = id === 'video' && t > 0.06 && t < 0.88;
     if (comparing && W.since < 0) W.since = now; if (!comparing) W.since = -1;
     const held = (now - W.since) / 1000, nudge = comparing && !W.touched && held > 0.9 && held < 2.5 ? 0.06 * Math.sin(((held - 0.9) / 1.6) * TAU) : 0;    // a small nudge: it moves
     W.v = W.drag ? W.pos : damp(W.v, W.pos + nudge, 14, dt);
     W.amt = reduced ? (comparing ? 1 : 0) : damp(W.amt, comparing ? 1 : 0, 7, dt);
     world.lens.uniforms.uWipe.value = W.amt > 0.01 ? W.v : -1; world.lens.uniforms.uWipeAmt.value = W.amt;
+    // as the video comes in, the 1440p view behind the lens scales down a little: the camera pulling back
+    let zoom = id === 'fov' && f <= HOLE ? lerp(1, ZOOM_OUT, io3(clamp(f / HOLE))) : 1;
+    if (zoom < 1) {   // on narrow screens the shrunk view must still fill the lens opening (no gap at its sides)
+      const rPx = holeAt(clamp(f, 0, HOLE))[2] * 1080 * fitScale(world.w, world.h, 1920, 1080) + 4;
+      zoom = Math.max(zoom, Math.min(1, rPx / (world.w / 2)), Math.min(1, rPx / (world.h / 2)));
+    }
 
-    fanG.position.set(ego.x, 0.016, 0.62); fanG.rotation.y = ego.psi;
-    fan.visible = fanO > 0.002; fan.material.uniforms.uHalf.value = (fanHalf * Math.PI) / 180; fan.material.uniforms.uOpacity.value = fanO;
-    // cars the field of view reaches come out of the dark
-    near.forEach((v, n) => { const dx = v.x - ego.x, dz = v.z - ego.z - 0.62, ang = Math.abs(Math.atan2(dx, dz)), inFan = k < 0.5 || ang < (fanHalf * Math.PI) / 180 - 0.03 || id === 'lock' || id === 'cover'; lit[n] = damp(lit[n], inFan ? 1 : 0, 5, dt); v.car.setLit(lerp(0.12, 0.85, lit[n])); });
+    // the glass sits exactly in the lens opening of the frame on screen (cover-fitted, then through the zoom above)
+    const inLens = id === 'fov' && f <= HOLE;
+    G.amt = reduced ? (inLens ? 1 : 0) : damp(G.amt, inLens ? 1 : 0, 10, dt);
+    if (G.amt > 0.001) {
+      const [hx, hy, hr] = holeAt(clamp(f, 0, HOLE)), s = fitScale(world.w, world.h, 1920, 1080);
+      const px = (world.w - 1920 * s) / 2 + hx * 1920 * s, py = (world.h - 1080 * s) / 2 + hy * 1080 * s;
+      const cx = world.w / 2 + (px - world.w / 2) / zoom, cy = world.h / 2 + (py - world.h / 2) / zoom;
+      world.glass.uniforms.uCenter.value.set(cx / world.w, 1 - cy / world.h); world.glass.uniforms.uRadius.value = hr * 1080 * s / zoom;
+    }
+    world.glass.uniforms.uAmt.value = G.amt > 0.001 ? G.amt : 0;
+    if (night) world.render();
 
-    // impact: two amber rings spread from the point of contact
-    const since = scrubbing ? tau - REC.hitAt : -1;
-    pulse.forEach((m, n) => { const s = since - n * 0.22; m.visible = s > 0 && s < 1.6 && id === 'lock'; if (m.visible) { m.position.set(REC.hit.x, 0.05, base + REC.frames[REC.hit.k][0][1] + REC.hit.z - ego.z); m.scale.setScalar(0.6 + s * 7); m.material.opacity = Math.pow(1 - s / 1.6, 1.6) * 0.9; } });
-    // cover: the car comes out of the dark as the camera comes down; the loop closes round it
-    const cov = id === 'cover' ? io3(map(t, 0.42, 0.9)) : 0;
-    if (down !== lastDown) { lastDown = down; ego.car.paint?.color.copy(paintDark).lerp(paintLit, down); ego.car.setLit(lerp(1.2, 2.2, down)); }
-    flank.intensity = 3.6 * down; flank.position.set(ego.x - 6, 3.4, -2.5); flank.target.position.set(ego.x, 1, 0); halo.intensity = 22 * cov; halo.position.x = ego.x;
-    ring.visible = cov > 0.001; ring.position.set(ego.x, 0.03, 0); ring.rotation.z = -ego.psi; ring.material.uniforms.uArc.value = cov * 1.04; ring.material.uniforms.uOpacity.value = clamp(cov * 5);
+    if (zoom !== zoomShown) { zoomShown = zoom; canvas.style.transform = zoom === 1 ? '' : `scale(${zoom.toFixed(4)})`; }
 
-    world.render();
+    /* ── the video, laid straight over the 1440p view (no fade) ── */
+    const so = id === 'video' ? 0 : 1;
+    if (so !== seqO) { seqO = so; seqEl.style.opacity = String(so); if (so) seq.invalidate(); }
+    if (so) seq.draw(f / LAST);                          // draws only when the frame changes; the nearest loaded frame stands in meanwhile
+    showLoop(visible && id === 'cover' && f >= AT.coverText);   // with the headline, on the final frame
 
-    /* ── overlays follow ── */
-    for (const key in arts) arts[key].classList.toggle('on', key === id && (key !== 'cover' || t > 0.4));
+    /* ── text follows the footage ── */
+    const textId = id === 'video' ? 'video'
+      : id === 'fov' ? (f < AT.videoTextUntil ? 'video' : f >= AT.fovText ? 'fov' : '')
+      : f >= AT.swerve && f < AT.clipsEnd ? 'lock' : f >= AT.coverText ? 'cover' : '';
+    if (textId !== text) { text = textId; for (const key in arts) arts[key].classList.toggle('on', key === textId); }
+
     section.style.setProperty('--wipe', W.v.toFixed(4)); wipeEl.classList.toggle('on', comparing);
     const pct = Math.round(W.v * 100); if (pct !== W.shownAs) { W.shownAs = pct; grip.setAttribute('aria-valuenow', pct); }
-    const deg = Math.round(id === 'fov' ? fanHalf * 2 : 156); if (numFov && deg !== lastFov) { lastFov = deg; numFov.textContent = deg; }
-    clipsEl.classList.toggle('on', id === 'lock' && t > 0.08);
-    const head = (tau / REC.T) * clips.length;
-    clips.forEach((c, n) => { c.style.setProperty('--f', clamp(head - n).toFixed(3)); c.classList.toggle('locked', n === lockIdx && since > 0.25); });
-    section.classList.toggle('pov', k < 0.5);
+    section.classList.toggle('pov', id === 'video' || (id === 'fov' && f < AT.videoTextUntil));
   };
   requestAnimationFrame(frame);
 }

@@ -1,0 +1,13 @@
+ACKO DriveCam website
+
+On a Mac:
+1. Unzip this folder.
+2. Double-click "Open website.command". If macOS says it can't be opened, right-click it, choose Open, then Open again.
+3. The website opens in your browser. Keep the small Terminal window open while you look at it.
+
+On any computer with Python:
+  In this folder, run:  python3 -m http.server 8765
+  Then open:  http://127.0.0.1:8765/?hero=v2
+
+It needs an internet connection (the 3D library loads online).
+Opening index.html directly by double-clicking it will not work; it needs the small local server above.

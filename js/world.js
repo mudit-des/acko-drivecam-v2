@@ -134,7 +134,7 @@ export function collide(a, b) {
 }
 
 /* ───────────── lens pass: what makes it read as dash-cam footage ───────────── */
-const LensShader = {
+export const LensShader = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.78 }, uDistort: { value: 0.1 }, uGrain: { value: 0.013 }, uVignette: { value: 0.5 }, uWipe: { value: -1 }, uWipeAmt: { value: 1 }, uGain: { value: 1 }, uFlash: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
