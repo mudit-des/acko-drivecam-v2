@@ -1834,3 +1834,8 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .faq-list .faq-link a { color: #b59cf5; font-weight: 500; transition: color 0.32s var(--ease); }
 .faq-list .faq-link a:hover { color: #fff; }
 .localnav { border-radius: 999px; padding: 0 8px 0 24px; }
+
+/* proof: pinned while the scroll slides the three cards across (main.js sets --pc-travel and .pinned) */
+.pc.pinned { height: calc(100svh + var(--pc-travel, 0px)); padding-block: 0; overflow: clip; }
+.pc.pinned .pc-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 56px; }
+.pc.pinned .pc-track { overflow-x: hidden; scroll-snap-type: none; cursor: default; }

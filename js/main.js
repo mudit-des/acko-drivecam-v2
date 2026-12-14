@@ -377,17 +377,55 @@ $$('.faq-list details').forEach((d) => {
   new IntersectionObserver(([e], o) => {
     if (!e.isIntersecting) return; o.disconnect();
     track.scrollLeft = 0; track.classList.add('in');
-    setTimeout(() => { track.classList.remove('pre'); track.scrollLeft = 0; ends(); }, reduced ? 0 : 1400);
+    setTimeout(() => { track.classList.remove('pre'); track.scrollLeft = pinned ? cur : 0; ends(); }, reduced ? 0 : 1400);
   }, { rootMargin: '0px 0px -30% 0px' }).observe(track);
   const step = () => cards[0].offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 0);
-  const go = (d) => track.scrollBy({ left: d * step(), behavior: reduced ? 'auto' : 'smooth' });
+  const maxL = () => {                                       // from layout, so the cards' slide-in transform doesn't count
+    const cs = getComputedStyle(track), a = cards[0], z = cards.at(-1);
+    return Math.max(0, z.offsetLeft - a.offsetLeft + z.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) - track.clientWidth);
+  };
+
+  // pinned: the section holds still while the page scroll slides the cards across, then lets the page move on.
+  // A short hold at each end lets the first card settle before it moves and the last one land before the page goes.
+  const sec = track.closest('.pc'), pin = $('.pc-pin', sec), HOLD = 0.1;
+  let pinned = false, travel = 0, cur = 0, want = 0, raf = 0, lastW = 0;
+  const span = () => sec.offsetHeight - pin.offsetHeight;
+  const toP = (x) => HOLD + (1 - 2 * HOLD) * (travel ? x / travel : 0);           // card offset -> section progress
+  const scrub = () => {
+    raf = 0; cur += (want - cur) * (reduced ? 1 : 0.18);
+    if (Math.abs(want - cur) < 0.5) cur = want; else raf = requestAnimationFrame(scrub);
+    track.scrollLeft = cur; ends();
+  };
+  const onScroll = () => {
+    if (!pinned) return;
+    const p = clamp((-sec.getBoundingClientRect().top / (span() || 1) - HOLD) / (1 - 2 * HOLD));
+    want = p * travel; if (!raf) raf = requestAnimationFrame(scrub);
+  };
+  const layout = () => {
+    if (innerWidth === lastW && pinned) return; lastW = innerWidth;            // phones: ignore the address bar resizing the height
+    sec.classList.remove('pinned'); sec.style.removeProperty('--pc-travel');
+    travel = maxL();
+    const kids = [...pin.children], top = kids[0].getBoundingClientRect().top, bottom = kids.at(-1).getBoundingClientRect().bottom;
+    pinned = travel > 4 && bottom - top + 140 <= innerHeight;                    // only when the whole row fits on screen
+    sec.classList.toggle('pinned', pinned);
+    if (pinned) { sec.style.setProperty('--pc-travel', `${Math.round(Math.max(travel * 1.5, innerHeight * 0.9))}px`); cur = want; onScroll(); }
+    ends();
+  };
+  const go = (d) => {
+    const m = maxL(), stops = [...new Set(cards.map((_, i) => Math.min(i * step(), m)))], at = pinned ? want : track.scrollLeft;   // each card's resting spot; the last one ends flush right
+    const near = stops.reduce((b, v, i) => (Math.abs(v - at) < Math.abs(stops[b] - at) ? i : b), 0), x = stops[clamp(near + d, 0, stops.length - 1)];
+    if (!pinned) { track.scrollTo({ left: x, behavior: reduced ? 'auto' : 'smooth' }); return; }
+    scrollTo({ top: sec.getBoundingClientRect().top + scrollY + toP(x) * span(), behavior: reduced ? 'auto' : 'smooth' });
+  };
   prev.addEventListener('click', () => go(-1)); next.addEventListener('click', () => go(1));
-  const ends = () => { prev.disabled = track.scrollLeft < 4; next.disabled = track.scrollLeft > track.scrollWidth - track.clientWidth - 4; };
-  track.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); ends();
+  const ends = () => { const l = pinned ? cur : track.scrollLeft; prev.disabled = l < 4; next.disabled = l > maxL() - 4; };
+  track.addEventListener('scroll', () => { if (!pinned) ends(); }, { passive: true });
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', layout); fontsReady.then(layout); addEventListener('load', layout); layout();
   track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
-  // mouse drag to swipe (touch and trackpads scroll natively); it snaps to the next card
+  // mouse drag to swipe when the row isn't pinned (touch and trackpads scroll natively); it snaps to the next card
   let down = null;
-  track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, l: track.scrollLeft }; track.classList.add('drag'); });
+  track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || pinned) return; down = { x: e.clientX, l: track.scrollLeft }; track.classList.add('drag'); });
   addEventListener('pointermove', (e) => { if (down) track.scrollLeft = down.l - (e.clientX - down.x); });
   addEventListener('pointerup', () => {
     if (!down) return; const moved = track.scrollLeft - down.l, from = down.l; down = null;
