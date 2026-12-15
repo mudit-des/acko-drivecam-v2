@@ -1841,3 +1841,10 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .pc.pinned .pc-track { overflow-x: hidden; scroll-snap-type: none; cursor: default; }
 .pc.fit .pc-card { flex-basis: var(--pc-card); }
 .pc.pinned .pc-nav { margin-top: clamp(16px, 3svh, 40px); }
+
+/* v1 / v2 pills on the first fold (they fade once the page moves on) */
+@media (max-width: 760px) {
+  [data-hero="v2"] .fold-switch { display: flex; }
+  .fold-switch { left: 50%; right: auto; top: 60px; bottom: auto; transform: translateX(-50%); flex-direction: row; padding: 5px 6px 5px 13px; }
+  .fold-switch span { display: inline; }
+}

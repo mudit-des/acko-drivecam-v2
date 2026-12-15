@@ -458,7 +458,7 @@ fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('
 /* footer: the line lights up, the car drives in; then it can be pulled back, and its headlight flashes Morse (footer.js) */
 initFooter();
 /* review control */
-$$('.fold-switch a').forEach((a) => a.classList.toggle('on', a.dataset.v === HERO));
+/* the v1 / v2 pills mark their own page in the markup */
 
 /* ═══════════════════════════ the app: a finger taps through the real screens ═══════════════════════════
    Plays only while the section is on screen. Reduced motion gets the trips screen, still. */
