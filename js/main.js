@@ -525,7 +525,7 @@ initFooter();
   const blob = (i) => BL[i] || (BL[i] = fetch(`${DIR}f/${String(i + 1).padStart(3, '0')}.avif`).then((r) => r.blob()));
   const need = (i) => {
     if (i < 0 || i >= N || BM.has(i) || PEND.has(i)) return; PEND.add(i);
-    blob(i).then((b) => createImageBitmap(b)).then((bm) => { PEND.delete(i); BM.set(i, bm); if (Math.abs(i - want) < 4) zr(); }, () => PEND.delete(i));
+    blob(i).then((b) => createImageBitmap(b)).then((bm) => { PEND.delete(i); BM.set(i, bm); if (shown < 0 || Math.abs(i - want) < Math.abs(shown - want)) zr(); }, () => PEND.delete(i));   // a frame nearer the scroll is ready: move the phone and its screen to it
   };
   const keep = (c) => {
     for (let d = 0; d <= 16; d++) { need(c + d); need(c - d); }
@@ -578,10 +578,13 @@ initFooter();
     const B = Math.max(s0, s1), s = B;
     if (B !== bS) { bS = B; stage.style.width = `${(1928 * B).toFixed(1)}px`; stage.style.height = `${(1072 * B).toFixed(1)}px`; }
     stage.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${(sc / B).toFixed(5)})`;
-    want = Math.round(e * 144);
-    const gk = want + ':' + B;
-    if (track && gk !== geo) { geo = gk; keep(want);
-      const q = track.q[want], m = [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
+    want = Math.round(e * 144); keep(want);
+    // the frame on screen: the one scrolled to, or the nearest one already decoded while a fast scroll catches up
+    let f = -1; for (let d = 0; d <= 26 && f < 0; d++) { if (BM.has(want - d)) f = want - d; else if (BM.has(want + d)) f = want + d; }
+    // the app screen is laid onto that same frame, so the phone and its screen can never drift apart
+    const fq = f >= 0 ? f : want, gk = fq + ':' + B;
+    if (track && gk !== geo) { geo = gk;
+      const q = track.q[fq], m = [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
       tilt.style.transform = homo(q.map((v, i) => (m[i % 2] + (v - m[i % 2]) * 1.02) * s));   // a little larger than the hole
       // ...and clipped to the phone's screen shape (the tracked corners, rounded like the glass), so it can never
       // show past the bezel, whatever the frame's edges do
@@ -602,7 +605,6 @@ initFooter();
     // the clip is never cut out: the grey backdrop is painted into the canvas and the untouched frame is laid over it
     // keyed by its own brightness (its black background becomes the backdrop, so the hand and phone have no cut edge);
     // the dark bezel goes back on top as it is, and the screen is cut out last
-    let f = -1; for (let d = 0; d <= 26 && f < 0; d++) { if (BM.has(want - d)) f = want - d; else if (BM.has(want + d)) f = want + d; }
     if (f >= 0 && f !== shown) {
       if (cv.width !== 1928) { cv.width = 1928; cv.height = 1072; }
       const c = cv.getContext('2d'); c.clearRect(0, 0, 1928, 1072); c.drawImage(BM.get(f), 0, 0); shown = f;
