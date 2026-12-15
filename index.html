@@ -149,6 +149,51 @@
 
 
 
+    <!-- ═════════ 5. CLOSER LOOK — features beside the camera ═════════ -->
+    <section class="section closer" id="closer-look">
+      <div class="container">
+        <h2 class="headline-md reveal closer-h">Take a close look</h2>
+        <p class="closer-sub reveal">Turn the camera round and see it up close. Pick a feature to see the wide‑angle lens, the 360° flip, the microSD slot and the privacy controls.</p>
+      </div>
+      <div class="viewer reveal" data-viewer data-state="overview">
+        <div class="viewer-stage">
+          <canvas class="stage-canvas" id="closer-canvas" aria-label="3D model of DriveCam. Drag to rotate."></canvas>
+          <div class="viewer-labels" aria-hidden="true"></div>
+          <div class="viewer-chip" data-side="road" aria-hidden="true"><span>Road</span><span>Cabin</span></div>
+          <p class="drag-hint" aria-hidden="true">Drag to rotate</p>
+        </div>
+
+        <div class="viewer-controls">
+          <ul class="viewer-list" role="list">
+            <li class="v-item" data-feature="lens">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Lens</span></button>
+              <div class="v-card">
+                <p><strong>Quad HD, wide‑angle, night vision.</strong> 1440p video with a 156° field of view, clear even after dark.</p>
+              </div>
+            </li>
+            <li class="v-item" data-feature="fov">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>156° view</span></button>
+              <div class="v-card"><p><strong>156° wide.</strong> Sees the full road ahead, kerb to kerb, so nothing at the edges is missed.</p></div>
+            </li>
+            <li class="v-item" data-feature="flip">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Flips 360°</span></button>
+              <div class="v-card"><p><strong>Flips 360°.</strong> Turn the camera on its stand to record the cabin as well as the road.</p></div>
+            </li>
+            <li class="v-item" data-feature="storage">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>microSD</span></button>
+              <div class="v-card"><p><strong>Up to 512GB, yours alone.</strong> Stored on your microSD card, not our servers. ACKO can’t access it.</p></div>
+            </li>
+            <li class="v-item" data-feature="controls">
+              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Controls</span></button>
+              <div class="v-card"><p><strong>You’re in control.</strong> Switch off the camera or the microphone any time.</p></div>
+            </li>
+          </ul>
+        </div>
+
+        <button type="button" class="viewer-close" aria-label="Back to overview"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+      </div>
+    </section>
+
     <!-- ═════════ 4. PROOF — one timeline, three moments ═════════ -->
     <section class="section proof pc" id="story" aria-label="Proof, not arguments">
       <div class="pc-pin">
@@ -246,51 +291,6 @@
           </ul>
           <a class="btn btn-md reveal" href="#early-access">Get early access</a>
         </div>
-      </div>
-    </section>
-
-    <!-- ═════════ 5. CLOSER LOOK — features beside the camera ═════════ -->
-    <section class="section closer" id="closer-look">
-      <div class="container">
-        <h2 class="headline-md reveal closer-h">Take a close look</h2>
-        <p class="closer-sub reveal">Turn the camera round and see it up close. Pick a feature to see the wide‑angle lens, the 360° flip, the microSD slot and the privacy controls.</p>
-      </div>
-      <div class="viewer reveal" data-viewer data-state="overview">
-        <div class="viewer-stage">
-          <canvas class="stage-canvas" id="closer-canvas" aria-label="3D model of DriveCam. Drag to rotate."></canvas>
-          <div class="viewer-labels" aria-hidden="true"></div>
-          <div class="viewer-chip" data-side="road" aria-hidden="true"><span>Road</span><span>Cabin</span></div>
-          <p class="drag-hint" aria-hidden="true">Drag to rotate</p>
-        </div>
-
-        <div class="viewer-controls">
-          <ul class="viewer-list" role="list">
-            <li class="v-item" data-feature="lens">
-              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Lens</span></button>
-              <div class="v-card">
-                <p><strong>Quad HD, wide‑angle, night vision.</strong> 1440p video with a 156° field of view, clear even after dark.</p>
-              </div>
-            </li>
-            <li class="v-item" data-feature="fov">
-              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>156° view</span></button>
-              <div class="v-card"><p><strong>156° wide.</strong> Sees the full road ahead, kerb to kerb, so nothing at the edges is missed.</p></div>
-            </li>
-            <li class="v-item" data-feature="flip">
-              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Flips 360°</span></button>
-              <div class="v-card"><p><strong>Flips 360°.</strong> Turn the camera on its stand to record the cabin as well as the road.</p></div>
-            </li>
-            <li class="v-item" data-feature="storage">
-              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>microSD</span></button>
-              <div class="v-card"><p><strong>Up to 512GB, yours alone.</strong> Stored on your microSD card, not our servers. ACKO can’t access it.</p></div>
-            </li>
-            <li class="v-item" data-feature="controls">
-              <button type="button" class="v-pill" aria-expanded="false"><i class="plus"></i><span>Controls</span></button>
-              <div class="v-card"><p><strong>You’re in control.</strong> Switch off the camera or the microphone any time.</p></div>
-            </li>
-          </ul>
-        </div>
-
-        <button type="button" class="viewer-close" aria-label="Back to overview"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
       </div>
     </section>
 
