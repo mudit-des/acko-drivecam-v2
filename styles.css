@@ -1860,3 +1860,34 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
 .insurance .ins-list li:nth-child(4) { --ins-d: .84s; }
 @media (max-width: 520px) { .insurance .ins-list li { --ins-d: 0s !important; } }   /* one column: each card waits for its own scroll */
 @media (prefers-reduced-motion: reduce) { .insurance .ins-list li.reveal { opacity: 1; transform: none; transition: none; } .insurance .ins-list li.reveal:hover { translate: none; } }
+
+/* ═══════ v1: what DriveCam is (three facts after the hero) and why ACKO is doing it (insurance opener) ═══════ */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.facts { background: #000; padding-block: clamp(56px, 7vw, 104px); }
+.facts-list { list-style: none; margin: 0 auto; padding: 0 var(--gutter); max-width: calc(var(--container) + 2 * var(--gutter)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
+.facts-list li { display: flex; flex-direction: column; gap: 18px; padding: clamp(22px, 2vw, 30px); border-radius: 24px; background: linear-gradient(180deg, #1c1a22 0%, #141416 100%); border: 1px solid var(--hairline); }
+.facts-list .ins-ico { width: 48px; height: 48px; border-radius: 14px; background: rgba(146,111,243,.16); box-shadow: inset 0 0 0 1px rgba(146,111,243,.28); display: grid; place-items: center; }
+.facts-list .ins-ico svg { width: 24px; height: 24px; fill: none; stroke: #b9a2ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.facts-list strong { display: block; font-size: clamp(19px, 1.5vw, 24px); font-weight: 600; letter-spacing: -0.01em; color: var(--text); margin-bottom: 6px; }
+.facts-list p { margin: 0; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.45; color: var(--text-2); }
+.facts-list li:nth-child(2) { --d: .18s !important; }
+.facts-list li:nth-child(3) { --d: .36s !important; }
+@media (max-width: 760px) { .facts-list { grid-template-columns: 1fr; } .facts-list li { flex-direction: row; gap: 16px; padding: 20px; } .facts-list .ins-ico { flex: none; width: 44px; height: 44px; } .facts-list li:nth-child(n) { --d: 0s !important; } }
+
+.insurance .ins-why { order: 0; width: 100%; max-width: 860px; margin: 0 auto clamp(56px, 7vw, 104px); text-align: center; }
+.ins-why-k { margin: 0 0 14px; font-size: clamp(15px, 1.3vw, 20px); font-weight: 600; letter-spacing: -0.01em; color: #926ff3; }
+.ins-why-h { margin: 0 0 18px; font-size: clamp(28px, 3.4vw, 56px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-2); text-wrap: balance; }
+.ins-why-h span { display: block; color: var(--text); }
+.ins-why-b { margin: 0 auto; max-width: 36em; font-size: clamp(16px, 1.3vw, 21px); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+/* the app's glow was cut off at the section's top edge, leaving a hard line under the section above; fade that edge */
+.appx-pin { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px); mask-image: linear-gradient(to bottom, transparent 0, #000 64px); }
+/* v1: a line under "Find it. Clip it. Keep it." (inside the heading, so it fades with it) */
+.appx-h .appx-sub { display: block; margin: .7em auto 0; max-width: 34em; padding: 0 var(--gutter); font-size: clamp(16px, 1.35vw, 22px); font-weight: 500; letter-spacing: -0.01em; line-height: 1.4; color: var(--text-2); text-wrap: balance; }
+.appx-h .appx-sub span { display: block; color: var(--text); }
+/* v1: six benefit cards (the plan and the included DriveCam join the four), three to a row; each row rises in left to right */
+.insurance .ins-list.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.insurance .ins-list.six li { --ins-d: 0s; }
+.insurance .ins-list.six li:nth-child(3n+2) { --ins-d: .28s; }
+.insurance .ins-list.six li:nth-child(3n) { --ins-d: .56s; }
+@media (max-width: 860px) { .insurance .ins-list.six { grid-template-columns: 1fr 1fr; } .insurance .ins-list.six li:nth-child(n) { --ins-d: 0s; } .insurance .ins-list.six li:nth-child(even) { --ins-d: .28s; } }
+@media (max-width: 520px) { .insurance .ins-list.six { grid-template-columns: 1fr; } .insurance .ins-list.six li:nth-child(n) { --ins-d: 0s; } }
