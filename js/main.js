@@ -45,7 +45,7 @@ const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
 const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 5 }, { id: 'lock', w: 1.6 }, { id: 'cover', w: 1.5 }];   // = the scroll weights of each beat's PACE in highlights.js
 const OV = HERO === 'v2' ? 0 : 0.95;                       // option 1 only: Highlights sits pinned under the first fold for this many screens, so the lens opens onto it in place. Default: none, Highlights scrolls in from below
-document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 105 + 100 + OV * 100) + 'vh';
+document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 88 + 100 + OV * 100) + 'vh';
 
 /* ═══════════════════════════ smoothed scroll engine ═══════════════════════════
  * Scroll-linked scenes read a damped copy of scrollY, which gives scrubbed

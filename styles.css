@@ -1849,3 +1849,14 @@ html.loaded[data-hero="v2"] .hero-intro .hero-sub { opacity: 1; transform: none;
   .fold-switch { left: 50%; right: auto; top: 60px; bottom: auto; transform: translateX(-50%); flex-direction: row; padding: 5px 6px 5px 13px; }
   .fold-switch span { display: inline; }
 }
+
+/* ═══════ Insurance: the four benefit cards rise in slowly, one after another ═══════
+   (their hover transition used to override the reveal, so they snapped in). The hover lift uses `translate`, so it stays quick. */
+.insurance .ins-list li.reveal { opacity: 0; transform: translate3d(0, 56px, 0) scale(.97); transition: opacity 1.2s cubic-bezier(.25, .1, .25, 1) var(--ins-d, 0s), transform 1.6s cubic-bezier(.16, 1, .3, 1) var(--ins-d, 0s), border-color .4s var(--ease), translate .4s var(--ease); }
+.insurance .ins-list li.reveal.in { opacity: 1; transform: none; }
+.insurance .ins-list li.reveal:hover { transform: none; translate: 0 -2px; }
+.insurance .ins-list li:nth-child(2) { --ins-d: .28s; }
+.insurance .ins-list li:nth-child(3) { --ins-d: .56s; }
+.insurance .ins-list li:nth-child(4) { --ins-d: .84s; }
+@media (max-width: 520px) { .insurance .ins-list li { --ins-d: 0s !important; } }   /* one column: each card waits for its own scroll */
+@media (prefers-reduced-motion: reduce) { .insurance .ins-list li.reveal { opacity: 1; transform: none; transition: none; } .insurance .ins-list li.reveal:hover { translate: none; } }
