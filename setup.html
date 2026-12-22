@@ -92,9 +92,9 @@
   .yt-modal .x:hover { background: rgba(255,255,255,.22); }
 
   /* the microSD card: what to buy before setting up (as on acko.com/drivecam) */
-  .sd { margin: 0 0 16px; border-radius: 28px; background: linear-gradient(180deg, #1c1a22, #141416); border: 1px solid var(--hairline); padding: clamp(24px, 3vw, 40px) clamp(24px, 3.4vw, 48px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 3.4vw, 48px); align-items: center; }
-  .sd-cards { position: relative; width: 150px; height: 140px; }
-  .sd-cards img { position: absolute; left: 50%; bottom: 8px; width: 120px; height: auto; transform-origin: 50% 85%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); transition: transform .6s var(--ease-out); }
+  .sd { margin: 0 0 clamp(32px, 3.4vw, 48px); border-radius: 28px; background: linear-gradient(180deg, #1c1a22, #141416); border: 1px solid var(--hairline); padding: clamp(28px, 3.4vw, 48px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 3.4vw, 48px); align-items: center; }
+  .sd-cards { position: relative; width: 176px; height: 150px; }   /* sized to the fanned stack, so its left edge lines up with the text below */
+  .sd-cards img { position: absolute; left: 116px; bottom: 26px; width: 120px; height: auto; transform-origin: 50% 85%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); transition: transform .6s var(--ease-out); }
   .sd-cards img:nth-child(1) { width: 140px; transform: translateX(-58%) rotate(-30deg); }
   .sd-cards img:nth-child(2) { width: 132px; transform: translateX(-53%) rotate(-15deg); }
   .sd-cards img:nth-child(3) { transform: translateX(-50%); }
@@ -104,11 +104,11 @@
   .sd-p { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
   .sd-p b { color: #fff; font-weight: 600; }
   .sd-k { margin-top: 20px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #926ff3; }
-  .sd-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .sd-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 700px; }   /* wraps 3 + 2 */
   .sd-list a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #000; border: 1px solid rgba(255,255,255,.14); font-size: 14px; font-weight: 500; color: #d6d6db; transition: color .2s var(--ease), border-color .2s var(--ease); }
   .sd-list a:hover, .sd-list a:focus-visible { color: #fff; border-color: rgba(255,255,255,.36); }
   .sd-list svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
-  @media (max-width: 640px) { .sd { grid-template-columns: 1fr; justify-items: start; } .sd-cards { height: 120px; margin-left: 20px; } }
+  @media (max-width: 640px) { .sd { grid-template-columns: 1fr; justify-items: start; } .sd-cards { height: 140px; } }
   @media (prefers-reduced-motion: reduce) { .sd-cards img { transition: none; } }
   .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
