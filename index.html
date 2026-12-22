@@ -16,8 +16,8 @@
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Semibold.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Regular.otf" crossorigin />
   <link rel="preload" as="font" type="font/otf" href="https://pub-c050457d48794d5bb9ffc2b4649de2c1.r2.dev/Euclid%20Font/EuclidCircularB-Light.otf" crossorigin />
-  <script>document.documentElement.dataset.hero = "v2";</script>   <!-- one first fold: the default (the other versions were removed) -->
-  <link rel="stylesheet" href="styles.css?v=20261221g" />
+  <script>document.documentElement.dataset.hero = "v2";</script>   <!-- the first fold's styles and 3D are keyed to this; keep it -->
+  <link rel="stylesheet" href="styles.css?v=20261222" />
 
   <script type="importmap">
     {
@@ -29,10 +29,6 @@
   </script>
   <script type="module" src="js/main.js"></script>
 
-  <style>   /* v2 only: the payoff line under the benefits */
-    .ins-close { margin: clamp(28px, 3vw, 40px) 0 20px; font-size: clamp(26px, 2.4vw, 40px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
-    .insurance .ins-close { order: 5; }   /* the copy column uses display:contents and orders its parts */
-  </style>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -74,7 +70,6 @@
   <main id="top">
     <!-- ═════════ 1. FIRST FOLD — the camera rises into a beam of light and turns to you ═════════ -->
 
-    <!-- v2: the original. The camera rises into a beam of light and turns to you as you scroll. -->
     <section class="hero" data-fold="v2" aria-label="Introducing ACKO DriveCam">
       <div class="hero-sticky">
         <div class="beam" aria-hidden="true">
@@ -97,7 +92,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 4. PROOF — one timeline, three moments ═════════ -->
+    <!-- ═════════ 2. WHY A DASHCAM (proof) — one timeline, three moments ═════════ -->
     <section class="section proof pc" id="story" aria-label="Why a dashcam?">
       <div class="pc-pin">
       <p class="pc-kick">Why a dashcam?</p>
@@ -135,7 +130,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 2. HIGHLIGHTS — one full-screen top-down scene, scrubbed by scroll (v5) ═════════ -->
+    <!-- ═════════ 3. HIGHLIGHTS — one full-screen top-down scene, scrubbed by scroll ═════════ -->
     <section class="hx" id="highlights" aria-label="Highlights">
       <div class="hx-sticky">
         <!-- 1440p: the dash-cam view at night (looping video: assets/video/night-drive.mp4, through the dash-cam lens) -->
@@ -188,7 +183,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 6. THE APP — a finger taps through the real screens ═════════ -->
+    <!-- ═════════ 4. THE APP — a finger taps through the real screens ═════════ -->
     <section class="section appx" id="app" aria-label="The ACKO DriveCam app">
       <div class="appx-pin" id="appx" data-flow>
         <h2 class="headline-md appx-h">Find it. Clip it. Keep it. <span class="appx-sub">Most claims don’t get stuck on the repair. <span>They get stuck on who was at&nbsp;fault.</span></span></h2>
@@ -219,7 +214,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 10. INSURANCE — what comes with it, beside the ambassadors ═════════ -->
+    <!-- ═════════ 5. INSURANCE — what comes with it, beside the ambassadors ═════════ -->
     <section class="section insurance" id="insurance">
       <span id="benefits" class="anchor"></span>
       <div class="ins-wrap">
@@ -252,7 +247,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 12. FAQ ═════════ -->
+    <!-- ═════════ 6. FAQ ═════════ -->
     <section class="section faq" id="faq">
       <div class="container narrow">
         <h2 class="headline-md reveal">Questions, answered.</h2>
@@ -318,7 +313,7 @@
       </div>
     </section>
 
-    <!-- ═════════ 13. EARLY ACCESS ═════════ -->
+    <!-- ═════════ 7. EARLY ACCESS ═════════ -->
     <section class="section early" id="early-access">
       <div class="container">
         <div class="early-card reveal">

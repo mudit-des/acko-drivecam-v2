@@ -1,5 +1,4 @@
 /* ACKO DriveCam — page motion & interactions */
-import { driveStills } from './drive.js';
 import { enhancePeople } from './people.js';
 import { initFooter } from './footer.js';
 
@@ -31,21 +30,14 @@ export const ease = {
   inOutSine: (t) => -(Math.cos(Math.PI * t) - 1) / 2,
 };
 
-/* shared state read by the 3D scenes and the story */
-export const macroState = { p: 0 };
-export const zoomState = { p: 0 };                        // the first fold's zoom into the lens, 0…1 (pinned hero, version 2)
-export const heroState = { p: 0, loadedAt: Infinity };   // v2's pinned first fold
-export const foldState = { p: 0 };
-export const irisState = { p: 0 };                        // the fly through the lens into the road stories, 0…1                        // how far the first fold has scrolled away, 0…1
-const storyState = { p: 0 }, hxState = { p: 0 };
-const HERO = document.documentElement.dataset.hero || 'v2';
-/* the road stories: the first part of their scroll is the fly through the lens, then three chapters, then the close */
-const STORY_BOUNDS = [0.19, 0.425, 0.66, 0.895];
+/* shared state read by the 3D hero (three-scenes.js) */
+export const zoomState = { p: 0 };                        // the first fold's push into the lens, 0…1 (off: always 0)
+export const heroState = { p: 0, loadedAt: Infinity };   // the pinned first fold: progress 0…1, and when the page finished loading
+const hxState = { p: 0 };
 
 /* the highlights shot: beats and their share of the scroll (see highlights.js) */
 const BEATS = [{ id: 'video', w: 1.15 }, { id: 'fov', w: 5 }, { id: 'lock', w: 1.6 }, { id: 'cover', w: 1.5 }];   // = the scroll weights of each beat's PACE in highlights.js
-const OV = HERO === 'v2' ? 0 : 0.95;                       // option 1 only: Highlights sits pinned under the first fold for this many screens, so the lens opens onto it in place. Default: none, Highlights scrolls in from below
-document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 88 + 100 + OV * 100) + 'vh';
+document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a + b.w, 0) * 88 + 100) + 'vh';   // 88vh of scroll per unit of beat weight (lower = faster scrub)
 
 /* ═══════════════════════════ smoothed scroll engine ═══════════════════════════
  * Scroll-linked scenes read a damped copy of scrollY, which gives scrubbed
@@ -53,8 +45,8 @@ document.getElementById('highlights').style.height = (BEATS.reduce((a, b) => a +
 const S = { y: scrollY, last: -1 };
 const el = {
   hx: $('#highlights'),
-  duo: $('[data-duo]'), localnav: $('.localnav'), fold: $('.fold-switch'),
-  h2: HERO === '2' ? $('#hero-track') : null, h2s: $('#hero-track .hero2'), hero: HERO === 'v2' ? $('.hero[data-fold="v2"]') : null, heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'), foldSec: $(`.fold[data-fold="${HERO}"]`),
+  duo: $('[data-duo]'), localnav: $('.localnav'),
+  hero: $('.hero[data-fold="v2"]'), heroSticky: $('.hero[data-fold="v2"] .hero-sticky'), heroEnd: $('.hero[data-fold="v2"] .hero-end'),
 };
 
 // the ambassadors fade in when they come into view (set up first, so a later error can never leave them hidden)
@@ -63,17 +55,17 @@ if (el.duo) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.d
 let L = {};
 function measure() {
   const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, h: n.offsetHeight }; };
-  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, h2: el.h2 ? box(el.h2) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
+  L = { vh: innerHeight, vw: innerWidth, hero: el.hero ? box(el.hero) : null, hx: box(el.hx), duo: el.duo ? box(el.duo) : null };
   S.last = -1;
 }
 const pin = (b, y) => clamp((y - b.top) / Math.max(1, b.h - L.vh));
 
 function render(y) {
   // HIGHLIGHTS — progress through the continuous shot
-  hxState.p = clamp((y - L.hx.top - OV * L.vh) / Math.max(1, L.hx.h - L.vh - OV * L.vh));
+  hxState.p = clamp((y - L.hx.top) / Math.max(1, L.hx.h - L.vh));
   // FIRST FOLD
-  if (L.hero) {                                           // v2: pinned; the copy and the light follow the scroll
-    const raw = pin(L.hero, y), hp = clamp(raw / 0.7), zp = 0;   // the rise and settle use the first 70% of the fold; the last 30% holds the settled frame before the page moves on          // the rise and turn use the whole fold; no push into the lens: the camera scrolls up and Highlights comes in from below
+  if (L.hero) {                                           // pinned; the copy and the light follow the scroll
+    const raw = pin(L.hero, y), hp = clamp(raw / 0.7), zp = 0;   // the rise and settle use the first 70% of the fold; the last 30% holds the settled frame before the page moves on
     heroState.p = hp; zoomState.p = reduced ? 0 : zp;
     el.heroSticky.style.setProperty('--intro', (1 - ease.inOutSine(map(hp, 0.0, 0.15))).toFixed(4));
     el.heroSticky.style.setProperty('--beam', ((1 - 0.4 * ease.apple(map(hp, 0.45, 0.95))) * (1 - ease.apple(map(zp, 0, 0.35)))).toFixed(4));
@@ -81,15 +73,8 @@ function render(y) {
     el.heroSticky.style.setProperty('--zq', map(hp, 0.9, 1).toFixed(4));   // the Explore cue fades as the fold ends
     if (el.heroEnd) { const endOn = el.heroEnd.classList.contains('on'); if (!endOn && hp > 0.86) el.heroEnd.classList.add('on'); else if (endOn && hp < 0.8) el.heroEnd.classList.remove('on'); }
   }
-  if (L.h2 && !reduced) {                                  // the zoom into the lens: copy leaves first, black arrives last
-    const zp = pin(L.h2, y); zoomState.p = zp;
-    el.h2s.style.setProperty('--zc', map(zp, 0.02, 0.2).toFixed(4));
-  }
-  if (L.h2) { const hl = document.getElementById('highlights'), hide = zoomState.p < (L.hero ? 0.5 : 0.62); if (hl.dataset.cover !== String(hide)) { hl.dataset.cover = String(hide); hl.style.visibility = hide ? 'hidden' : ''; } }   // the road scene waits behind the camera until the lens opens onto it
-  const gone = clamp(y / L.vh); if (gone !== foldState.p) { foldState.p = gone; el.foldSec?.style.setProperty('--fp', gone.toFixed(4)); }
-  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.h2 ? L.h2.top + L.h2.h - L.vh * 0.6 : L.vh * 0.7;
+  const foldEnd = L.hero ? L.hero.top + L.hero.h - L.vh * 0.55 : L.vh * 0.7;
   el.localnav.classList.toggle('show', y > foldEnd);
-  if (el.fold) el.fold.classList.toggle('away', y > foldEnd - L.vh * 0.1);
 
   // ambassadors: the pair drifts up a little slower than the page
   if (L.duo) {
@@ -112,176 +97,21 @@ addEventListener('resize', measure);
 new ResizeObserver(measure).observe(document.body);
 
 /* page-load choreography */
-const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); setTimeout(() => { el.h2s?.classList.add('live'); el.heroSticky?.classList.add('live'); }, 2800); };
+const markLoaded = () => { document.documentElement.classList.add('loaded'); heroState.loadedAt = performance.now(); setTimeout(() => el.heroSticky?.classList.add('live'), 2800); };
 const fontsReady = Promise.race([Promise.all([document.fonts?.load?.('600 20px Euclid'), document.fonts?.load?.('400 20px Euclid'), document.fonts?.ready]).catch(() => {}), new Promise((r) => setTimeout(r, 1400))]);
 fontsReady.then(() => requestAnimationFrame(markLoaded));
 
 /* ═══════════════════════════ reveal (Apple's measured timing) ═══════════════════════════ */
-const countUp = (node) => {
-  const to = +node.dataset.count;
-  if (reduced) { node.textContent = to; return; }
-  const t0 = performance.now(), dur = 1500, curve = bezier(0.2, 0.7, 0.2, 1);
-  const step = (t) => { const kk = clamp((t - t0) / dur); node.textContent = Math.round(to * curve(kk)); if (kk < 1) requestAnimationFrame(step); };
-  node.textContent = '0'; requestAnimationFrame(step);
-};
 const rio = new IntersectionObserver((entries) => {
   const entering = entries.filter((e) => e.isIntersecting).map((e) => e.target);
   entering.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   entering.forEach((t, i) => {
     t.style.setProperty('--d', `${(i * 0.16).toFixed(2)}s`);
     t.classList.add('in');
-    $$('[data-count]', t).forEach((n) => setTimeout(() => countUp(n), i * 160 + 120));
     rio.unobserve(t);
   });
 }, { threshold: 0.15, rootMargin: '0px 0px -12% 0px' });
 $$('.reveal').forEach((n) => rio.observe(n));
-
-/* ═══════════════════════════ eased horizontal scrolling ═══════════════════════════ */
-function scrollToX(track, left, duration = 1000, curve = ease.gallery) {
-  if (reduced) { track.scrollLeft = left; return; }
-  const from = track.scrollLeft, delta = left - from, t0 = performance.now();
-  track.classList.add('animating'); cancelAnimationFrame(track._raf);
-  const step = (t) => {
-    const kk = clamp((t - t0) / duration); track.scrollLeft = from + delta * curve(kk);
-    if (kk < 1) track._raf = requestAnimationFrame(step); else track.classList.remove('animating');
-  };
-  track._raf = requestAnimationFrame(step);
-}
-
-/* ═══════════════════════════ segmented controls ═══════════════════════════ */
-function segmented(root, onSelect) {
-  const tabs = $$('button', root);
-  const pill = document.createElement('span'); pill.className = 'thumb-pill'; root.prepend(pill);
-  const place = (btn, animate = true) => {
-    if (!animate) pill.style.transition = 'none';
-    pill.style.width = `${btn.offsetWidth}px`; pill.style.transform = `translateX(${btn.offsetLeft}px)`;
-    if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
-  };
-  const current = () => tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
-  tabs.forEach((b) => b.addEventListener('click', () => {
-    if (b === current()) return;
-    tabs.forEach((t) => t.setAttribute('aria-selected', t === b)); place(b);
-    b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); onSelect(b);
-  }));
-  root.addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    const i = tabs.indexOf(current()); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click();
-  });
-  const relayout = () => place(current(), false);
-  relayout(); document.fonts?.ready.then(relayout); new ResizeObserver(relayout).observe(root);
-}
-function swapCaption(node, html) {
-  const span = $('span', node); node.classList.add('out'); clearTimeout(node._t);
-  node._t = setTimeout(() => { span.innerHTML = html; node.classList.remove('out'); }, 210);
-}
-
-/* ═══════════════════════════ closer look: the feature list ═══════════════════════════
- * Pills open into cards (Apple's product-viewer pattern). The 3D side listens for
- * `drivecam:viewer` events, so this works even before / without WebGL. */
-(() => {
-  const root = $('[data-viewer]'); if (!root) return;       // v5: the 3D viewer is gone from the page
-  const list = $('.viewer-list', root), items = $$('.v-item', root);
-  const caption = document.createElement('div'); caption.className = 'viewer-caption'; $('.viewer-controls', root).append(caption);
-  const mobile = matchMedia('(max-width: 860px)');             // stacked under the camera on phones; features on the left, camera on the right above that
-  let active = null, sub = 'layers';
-
-  const emit = () => document.dispatchEvent(new CustomEvent('drivecam:viewer', { detail: { feature: active?.dataset.feature ?? null, sub } }));
-  const size = () => items.forEach((it) => {
-    const pill = $('.v-pill', it), card = $('.v-card', it);
-    if (mobile.matches) { it.style.width = it.style.height = ''; return; }
-    const open = it === active;
-    it.style.width = `${open ? card.offsetWidth : pill.offsetWidth}px`;
-    it.style.height = `${open ? card.offsetHeight : pill.offsetHeight}px`;
-  });
-  const syncSub = () => $$('[data-sub]', root).forEach((b) => b.setAttribute('aria-pressed', b.dataset.sub === sub));
-  const select = (it, { keepSub = false } = {}) => {
-    active = it === active ? null : it;
-    if (!keepSub) sub = 'layers';
-    items.forEach((i) => { const on = i === active; i.classList.toggle('open', on); $('.v-pill', i).setAttribute('aria-expanded', on); });
-    root.classList.toggle('has-active', !!active);
-    caption.innerHTML = active ? $('.v-card', active).innerHTML : '';
-    syncSub(); size(); emit();
-    if (active && list.scrollWidth > list.clientWidth) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
-  };
-  /* no tour, but the first time the viewer comes into view, open the first pill on its own
-     so it's clear the pills open. Only once, and never over a choice the visitor already made. */
-  let touched = false, hintTimer = 0;
-  new IntersectionObserver(([e], io) => {
-    if (!e.isIntersecting) { clearTimeout(hintTimer); return; }
-    hintTimer = setTimeout(() => { io.disconnect(); if (!touched && !active) select(items[0]); }, 900);
-  }, { threshold: 0.5 }).observe(root);
-  items.forEach((it) => $('.v-pill', it).addEventListener('click', () => { touched = true; clearTimeout(hintTimer); select(it); }));
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-sub]'); if (!b) return;
-    sub = b.dataset.sub; syncSub(); emit();
-  });
-  $('.viewer-close', root).addEventListener('click', () => { if (active) select(active); });
-  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) select(active); });
-  const relayout = () => { root.classList.add('no-anim'); size(); requestAnimationFrame(() => root.classList.remove('no-anim')); };
-  relayout(); fontsReady.then(relayout); addEventListener('resize', relayout); mobile.addEventListener('change', relayout);
-})();
-
-/* ═══════════════════════════ recording explainer ═══════════════════════════ */
-(() => {
-  const panel = $('.rec-panel'); if (!panel) return;        // v5: the recording explainer is gone from the page
-  const caption = $('.rec-caption'), track = $('.strip-track'), fill = $('.storage .bar i');
-  const copy = {
-    always: '<strong>Always recording.</strong> It starts when your car does. Nothing to press, nothing to remember.',
-    impact: '<strong>Locks on impact.</strong> The instant it senses an impact, the footage is protected from being recorded over.',
-    offline: '<strong>No internet needed.</strong> It records without the internet. Connect your phone over Wi‑Fi to browse, clip and download videos in the ACKO app.',
-  };
-  const stills = driveStills([2, 7.5, 13, 18.5, 24, 29.5, 35, 40.5, 46, 51.5], 352, 198);
-  $$('.phone-list .thumb').forEach((img, i) => { img.src = stills[(i * 3 + 1) % stills.length]; });
-
-  let minute = 31, hour = 22, n = 0;
-  const label = () => { const s = `${hour}:${String(minute).padStart(2, '0')}`; minute++; if (minute > 59) { minute = 0; hour = (hour + 1) % 24; } return s; };
-  const makeClip = () => { const c = document.createElement('div'); c.className = 'clip'; c.innerHTML = `<img alt="" src="${stills[n++ % stills.length]}" /><span class="lock-label">Locked</span><time>${label()}</time>`; return c; };
-  for (let i = 0; i < 12; i++) track.append(makeClip());
-
-  let state = 'always', offset = 0, speed = 42, visible = false, lockTimer;
-  segmented($('[data-rec-tabs]'), (btn) => {
-    state = btn.dataset.state; panel.dataset.recState = state; swapCaption(caption, copy[state]);
-    clearTimeout(lockTimer); $$('.clip.locked', track).forEach((c) => c.classList.remove('locked'));
-    if (state === 'impact') lockTimer = setTimeout(() => {
-      const mid = track.parentElement.getBoundingClientRect(), cx = mid.left + mid.width / 2; let best = null, bd = Infinity;
-      $$('.clip', track).forEach((c) => { const r = c.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = c; } });
-      best?.classList.add('locked');
-    }, 700);
-  });
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(panel);
-  let last = performance.now();
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (visible && !reduced) {
-      speed = damp(speed, state === 'always' ? 42 : 0, state === 'always' ? 2 : 3.2, dt); offset += speed * dt;
-      const first = track.firstElementChild, w = first.offsetWidth + 12;
-      if (offset >= w) { offset -= w; first.remove(); track.append(makeClip()); }
-      track.style.transform = `translate3d(${-offset}px,0,0)`;
-      fill.style.setProperty('--fill', (0.74 + Math.sin(now / 2400) * 0.03).toFixed(3));
-    }
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-})();
-
-/* ═══════════════════════════ privacy toggles ═══════════════════════════ */
-$$('.toggle').forEach((t) => {
-  const input = $('input', t), small = $('small', t);
-  input.addEventListener('change', () => { small.textContent = input.checked ? small.dataset.on : small.dataset.off; });
-});
-
-/* ═══════════════════════════ benefits scroller ═══════════════════════════ */
-(() => {
-  const root = $('[data-scroller]'); if (!root) return;
-  const track = $('.scroller-track', root), prev = $('.prev', root), next = $('.next', root), cards = $$('.b-card', track);
-  const pl = () => parseFloat(getComputedStyle(track).paddingLeft);
-  const idx = () => { let best = 0, bd = Infinity; cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - pl() - track.scrollLeft); if (d < bd) { bd = d; best = i; } }); return best; };
-  const max = () => track.scrollWidth - track.clientWidth;
-  const go = (i) => scrollToX(track, clamp(cards[clamp(i, 0, cards.length - 1)].offsetLeft - pl(), 0, max()), 900);
-  const update = () => { prev.disabled = track.scrollLeft < 8; next.disabled = track.scrollLeft > max() - 8; };
-  prev.addEventListener('click', () => go(idx() - 1)); next.addEventListener('click', () => go(idx() + 1));
-  track.addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
-})();
 
 /* ═══════════════════════════ early access form ═══════════════════════════ */
 (() => {
@@ -457,8 +287,6 @@ fontsReady.then(() => import('./three-scenes.js')).catch((err) => console.warn('
 
 /* footer: the line lights up, the car drives in; then it can be pulled back, and its headlight flashes Morse (footer.js) */
 initFooter();
-/* review control */
-/* the v1 / v2 pills mark their own page in the markup */
 
 /* ═══════════════════════════ the app: a finger taps through the real screens ═══════════════════════════
    Plays only while the section is on screen. Reduced motion gets the trips screen, still. */

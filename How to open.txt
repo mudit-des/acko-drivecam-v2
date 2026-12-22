@@ -1,13 +1,15 @@
 ACKO DriveCam website
 
 On a Mac:
-1. Unzip this folder.
-2. Double-click "Open website.command". If macOS says it can't be opened, right-click it, choose Open, then Open again.
-3. The website opens in your browser. Keep the small Terminal window open while you look at it.
+1. Double-click "Open website.command". If macOS says it can't be opened, right-click it, choose Open, then Open again.
+2. The website opens in your browser. Keep the small Terminal window open while you look at it.
 
 On any computer with Python:
   In this folder, run:  python3 -m http.server 8765
-  Then open:  http://127.0.0.1:8765/?hero=v2
+  Then open:  http://127.0.0.1:8765/
 
-It needs an internet connection (the 3D library loads online).
+It needs an internet connection (the 3D library and fonts load online).
 Opening index.html directly by double-clicking it will not work; it needs the small local server above.
+
+Live version: https://mudit-des.github.io/acko-drivecam-v2/
+For developers: see README.md.
