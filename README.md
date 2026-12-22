@@ -23,7 +23,7 @@ On a Mac you can also double-click `Open website.command`. An internet connectio
 | File | What it is |
 | --- | --- |
 | `index.html` | The product page |
-| `setup.html` | "Set it up": the installation walkthrough videos (YouTube), linked from the nav |
+| `setup.html` | "Set it up": the setup video, a microSD card guide (requirements and recommended cards, linking to Amazon), then the walkthrough and fix-it videos (YouTube). Linked from the nav |
 
 ### `index.html`, top to bottom
 
